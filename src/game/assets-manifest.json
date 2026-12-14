@@ -1,0 +1,17 @@
+{
+  "panos": {
+    "scene-a": {
+      "desktop": "/scenes/scene-a.552c2ca4.webp",
+      "mobile": "/scenes/scene-a-mobile.1ae2bdee.webp"
+    },
+    "scene-a-tiroir-ouvert": {
+      "desktop": "/scenes/scene-a-tiroir-ouvert.7b8cecab.webp",
+      "mobile": "/scenes/scene-a-tiroir-ouvert-mobile.e2713474.webp"
+    },
+    "scene-b": {
+      "desktop": "/scenes/scene-b.cfa3ed71.webp",
+      "mobile": "/scenes/scene-b-mobile.31c08b42.webp"
+    }
+  },
+  "models": {}
+}

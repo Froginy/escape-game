@@ -24,3 +24,58 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ---------- 360 viewer hotspots (Photo Sphere Viewer markers) ---------- */
+
+/*
+ * PSV hides off-screen markers by removing .psv-marker--visible (display: none),
+ * so only override display on visible ones, or hidden markers pile up at (0, 0).
+ */
+.psv-marker--visible.hotspot {
+  display: flex;
+}
+
+.psv-marker.hotspot {
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  background: rgb(0 0 0 / 0.45);
+  font-size: 22px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  animation: hotspot-pulse 2.4s ease-in-out infinite;
+  transition: background 150ms;
+}
+
+.psv-marker.hotspot:hover {
+  background: rgb(245 158 11 / 0.7);
+}
+
+.hotspot--puzzle {
+  border-color: rgb(251 191 36 / 0.9);
+}
+
+@keyframes hotspot-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgb(255 255 255 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotspot {
+    animation: none;
+  }
+}
+
+/* Edit mode: clicked position */
+.edit-pick {
+  border-radius: 9999px;
+  border: 2px solid #fbbf24;
+  background: rgb(251 191 36 / 0.35);
+  pointer-events: none;
+}
