@@ -1,5 +1,13 @@
 {
   "panos": {
+    "e1-couloir-105": {
+      "desktop": "/scenes/e1-couloir-105.e5d90d96.webp",
+      "mobile": "/scenes/e1-couloir-105-mobile.ee243ffb.webp"
+    },
+    "e1-couloir-toilettes": {
+      "desktop": "/scenes/e1-couloir-toilettes.8c88d74d.webp",
+      "mobile": "/scenes/e1-couloir-toilettes-mobile.b20660ec.webp"
+    },
     "e1-entree-toilettes": {
       "desktop": "/scenes/e1-entree-toilettes.f76aefb3.webp",
       "mobile": "/scenes/e1-entree-toilettes-mobile.5c3c4929.webp"
@@ -33,8 +41,20 @@
       "mobile": "/scenes/e1-toilettes-cabine-mobile.34915e51.webp"
     },
     "rdc-acces-secretariat": {
-      "desktop": "/scenes/rdc-acces-secretariat.0db0be45.webp",
-      "mobile": "/scenes/rdc-acces-secretariat-mobile.b5ade0b3.webp"
+      "desktop": "/scenes/rdc-acces-secretariat.bc1083fc.webp",
+      "mobile": "/scenes/rdc-acces-secretariat-mobile.e7a64708.webp"
+    },
+    "rdc-amphi-allee": {
+      "desktop": "/scenes/rdc-amphi-allee.7a765b2a.webp",
+      "mobile": "/scenes/rdc-amphi-allee-mobile.64919aa9.webp"
+    },
+    "rdc-amphi-entree": {
+      "desktop": "/scenes/rdc-amphi-entree.f41aa89e.webp",
+      "mobile": "/scenes/rdc-amphi-entree-mobile.b5880ac7.webp"
+    },
+    "rdc-amphi-tableau": {
+      "desktop": "/scenes/rdc-amphi-tableau.65465bdd.webp",
+      "mobile": "/scenes/rdc-amphi-tableau-mobile.5bb20ec9.webp"
     },
     "rdc-bureau": {
       "desktop": "/scenes/rdc-bureau.02452796.webp",
@@ -101,8 +121,8 @@
       "mobile": "/scenes/rdc-salle-pause-mobile.1d2dd94b.webp"
     },
     "rdc-studio": {
-      "desktop": "/scenes/rdc-studio.58c43f66.webp",
-      "mobile": "/scenes/rdc-studio-mobile.dc742c28.webp"
+      "desktop": "/scenes/rdc-studio.de6e0ca9.webp",
+      "mobile": "/scenes/rdc-studio-mobile.99ce6aae.webp"
     },
     "rdc-studio-entree": {
       "desktop": "/scenes/rdc-studio-entree.b52470ef.webp",

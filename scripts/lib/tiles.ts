@@ -29,6 +29,8 @@ const MIN_PERIODICITY = 0.2;
 const INTERIOR = 0.18;
 /** A tile keeps its own color when at least this share of it is visible. */
 const OWN_COLOR_SHARE = 0.7;
+/** …or this much, when its color matches a shade closely. */
+const PARTIAL_COLOR_SHARE = 0.1;
 /** Reference tiles: pixels this far from the tile mean are specks… */
 const SPECK_LEVELS = 38;
 /** …or pixels of another hue (RGB distance once brightness is removed). */
@@ -43,6 +45,8 @@ const MIN_TEXTURED = 6;
 const MIN_COLOR_SHARE = 0.1;
 /** …unless it is this far (RGB distance) from the others: a real color. */
 const SHADE_DISTANCE = 48;
+/** Same-hue colors closer than this (luminance) are one tile in shadow. */
+const SHADE_MERGE_LEVELS = 16;
 /** Grout positions are refined on grout samples within this radius (px)… */
 const LOCAL_PHASE_RADIUS = 680;
 /** …by up to this shift (px). */
@@ -224,6 +228,9 @@ type Cell = {
   sum: [number, number, number];
   sumLum2: number;
   maxAlpha: number;
+  /** Visible pixels off the joints, interior or not (near the hole too). */
+  seen: number;
+  seenSum: [number, number, number];
 };
 
 export function regenerateTiles(
@@ -485,12 +492,25 @@ export function regenerateTiles(
           sum: [0, 0, 0],
           sumLum2: 0,
           maxAlpha: 0,
+          seen: 0,
+          seenSum: [0, 0, 0],
         };
         cells.set(id, cell);
       }
       cell.pixels++;
       cell.maxAlpha = Math.max(cell.maxAlpha, alphaAt[k]);
       if (mask[k]) cell.masked++;
+      else if (
+        fu > GROUT_MARGIN * period[0] &&
+        fu < (1 - GROUT_MARGIN) * period[0] &&
+        fv > GROUT_MARGIN * period[1] &&
+        fv < (1 - GROUT_MARGIN) * period[1]
+      ) {
+        cell.seen++;
+        cell.seenSum[0] += plane[k * 3];
+        cell.seenSum[1] += plane[k * 3 + 1];
+        cell.seenSum[2] += plane[k * 3 + 2];
+      }
       const inside =
         fu > INTERIOR * period[0] &&
         fu < (1 - INTERIOR) * period[0] &&
@@ -616,6 +636,35 @@ export function regenerateTiles(
     );
     target.members.push(...rare.members);
   }
+  // Two colors of the same hue a few levels apart are one tile, partly in a
+  // shadow (the tripod's, a bin's): merged into the more common one, or a
+  // hidden tile seen only in that shadow would be painted darker than it is.
+  const lumOf = (m: number[]) => luminance(m[0], m[1], m[2]);
+  const hueGap = (a: number[], b: number[]) => {
+    const la = lumOf(a);
+    const lb = lumOf(b);
+    return Math.hypot(...a.map((v, ch) => v - la - (b[ch] - lb)));
+  };
+  palette.sort((a, b) => b.members.length - a.members.length);
+  for (let p = palette.length - 1; p > 0; p--) {
+    const shade = palette[p];
+    const into = palette
+      .slice(0, p)
+      .find(
+        (q) =>
+          Math.abs(lumOf(q.mean) - lumOf(shade.mean)) < SHADE_MERGE_LEVELS &&
+          hueGap(q.mean, shade.mean) < 2 * HUE_LEVELS,
+      );
+    if (!into) continue;
+    const count = into.members.length + shade.members.length;
+    into.mean = into.mean.map(
+      (v, i) =>
+        (v * into.members.length + shade.mean[i] * shade.members.length) /
+        count,
+    );
+    into.members.push(...shade.members);
+    palette.splice(p, 1);
+  }
   const nearestColor = (m: number[]) => {
     let bestIndex = 0;
     for (let p = 1; p < palette.length; p++) {
@@ -631,40 +680,84 @@ export function regenerateTiles(
   for (const [id, cell] of cells) {
     // Own color only for mostly visible tiles: a tile seen only at its edge
     // next to the hole is often in the tripod's shadow and would come out dark.
-    if (cell.known >= cell.interior * OWN_COLOR_SHARE && cell.known > 50) {
-      colorOf.set(id, nearestColor(meanOf(cell)));
+    // A partly visible one keeps its color if it matches a shade closely
+    // (a shadow would shift it): a half-hidden accent tile stays dark.
+    const mean = meanOf(cell);
+    const color = nearestColor(mean);
+    const mostlySeen = cell.known >= cell.interior * OWN_COLOR_SHARE;
+    const partlySeen =
+      cell.known >= cell.interior * PARTIAL_COLOR_SHARE &&
+      distance(palette[color].mean, mean) < COLOR_MERGE / 2;
+    if ((mostlySeen || partlySeen) && cell.known > 50) {
+      colorOf.set(id, color);
+      continue;
+    }
+    // Interior hidden, but a strip seen along an edge (next to the hole)
+    // that matches a shade: a half-hidden accent tile.
+    if (cell.known === 0 && cell.seen >= area * PARTIAL_COLOR_SHARE) {
+      const edge = cell.seenSum.map((v) => v / cell.seen);
+      const edgeColor = nearestColor(edge);
+      if (distance(palette[edgeColor].mean, edge) < COLOR_MERGE) {
+        colorOf.set(id, edgeColor);
+      }
     }
   }
   const hidden = [...cells.entries()].filter(
     ([id, cell]) => cell.masked > 0 && !colorOf.has(id),
   );
+  // Passes vote on the colors known at their start (not tile after tile: a
+  // first hidden tile next to a lone accent tile would take its color and
+  // pass it down the whole row). Sides count 1, corners 0.7, and a straight
+  // line (same color on both opposite sides) 0.5 more, so stripes continue.
+  const SIDES: [number, number][] = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ];
+  const CORNERS: [number, number][] = [
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ];
   for (
     let pass = 0;
-    pass < 6 && hidden.some(([id]) => !colorOf.has(id));
+    pass < 8 && hidden.some(([id]) => !colorOf.has(id));
     pass++
   ) {
+    const decided: [number, number][] = [];
     for (const [id, cell] of hidden) {
       if (colorOf.has(id)) continue;
+      const at = (du: number, dv: number) =>
+        colorOf.get(key(cell.iu + du, cell.iv + dv));
       const votes = new Map<number, number>();
+      const vote = (color: number | undefined, weight: number) => {
+        if (color !== undefined) {
+          votes.set(color, (votes.get(color) ?? 0) + weight);
+        }
+      };
+      for (const [du, dv] of SIDES) vote(at(du, dv), 1);
+      for (const [du, dv] of CORNERS) vote(at(du, dv), 0.7);
       for (const [du, dv] of [
         [1, 0],
-        [-1, 0],
         [0, 1],
-        [0, -1],
       ]) {
-        const color = colorOf.get(key(cell.iu + du, cell.iv + dv));
-        if (color !== undefined) votes.set(color, (votes.get(color) ?? 0) + 1);
+        const color = at(du, dv);
+        if (color !== undefined && color === at(-du, -dv)) vote(color, 0.5);
       }
       let pick = -1;
       let most = 0;
-      for (const [color, count] of votes) {
-        if (count > most) {
-          most = count;
+      for (const [color, weight] of votes) {
+        // Ties go to the more common color (the palette is sorted by count).
+        if (weight > most || (weight === most && color < pick)) {
+          most = weight;
           pick = color;
         }
       }
-      if (pick >= 0) colorOf.set(id, pick);
+      if (pick >= 0) decided.push([id, pick]);
     }
+    for (const [id, color] of decided) colorOf.set(id, color);
   }
 
   // Reference tile for each (hidden or border) tile: one of the closest clean
