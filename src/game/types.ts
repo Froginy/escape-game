@@ -3,7 +3,11 @@
  * scene config fails typecheck and zod validation instead of silently never matching.
  */
 
-export const FLAGS = ["tiroir-ouvert", "cadenas-ouvert"] as const;
+export const FLAGS = [
+  "tiroir-ouvert",
+  "double-fond-deverrouille",
+  "cadenas-ouvert",
+] as const;
 export type Flag = (typeof FLAGS)[number];
 
 export const ITEM_IDS = ["cle"] as const;
@@ -41,7 +45,55 @@ export type SceneMarker = Angle & {
   action: MarkerAction;
 };
 
-export type SceneLink = Angle & { to: string };
+export type SceneLink = Angle & {
+  to: string;
+  /**
+   * View on arrival in `to` (degrees, in `to`'s panorama). By default the
+   * player faces away from the link back, i.e. keeps walking forward; set this
+   * when that is wrong (a turning staircase, a door opening sideways…).
+   */
+  arrival?: Angle;
+};
+
+/**
+ * A 3D object drawn inside the panorama, resting on a horizontal surface
+ * (table, floor…). Clicking it opens its inspection view.
+ * `yaw`/`pitch`: where the center of its base touches the surface (edit mode).
+ */
+export type PlacedObject = Angle & {
+  objectId: ObjectId;
+  label: string;
+  /**
+   * Height of the camera above the surface, in meters. With `pitch` it sets
+   * the distance (cameraHeight / tan(-pitch)), so `pitch` must be negative.
+   */
+  cameraHeight: number;
+  /** Extra rotation around the vertical axis, degrees (0: front faces the camera) */
+  rotation?: number;
+  /** Size in the panorama (the inspection model keeps its own scale) */
+  scale?: number;
+  /**
+   * Radius (m) of the supporting surface around the object that receives its
+   * cast shadows (a disc: e.g. a round tabletop). Beyond it, no shadow.
+   */
+  surfaceRadius?: number;
+};
+
+/**
+ * Light source visible in the photo (ceiling lamp, spot, window…). Used to light the
+ * 3D objects placed in the panorama and to cast their shadows in the right
+ * direction. `yaw`/`pitch`: center of the lamp (edit mode).
+ */
+export type SceneLight = Angle & {
+  /** Height of the lamp above the camera, in meters (ceiling height − camera height) */
+  height: number;
+  /** Relative strength: 1 for the main source, ~0.2 for a distant spot */
+  intensity: number;
+  /** Size of the lamp in meters: larger = softer shadow edges */
+  size?: number;
+  /** Light color (default warm white); e.g. cooler for a window */
+  color?: string;
+};
 
 export type SceneConfig = {
   id: string;
@@ -56,6 +108,8 @@ export type SceneConfig = {
   defaultView?: Angle;
   links: SceneLink[];
   markers: SceneMarker[];
+  placedObjects?: PlacedObject[];
+  lights?: SceneLight[];
 };
 
 export type GameStateSnapshot = {

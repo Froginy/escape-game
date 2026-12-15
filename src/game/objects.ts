@@ -23,7 +23,11 @@ export const OBJECTS: Record<ObjectId, InspectableObject> = {
     model: "coffret",
     overview: { position: [0.75, 0.6, 0.95], target: [0, 0.17, 0] },
     views: {
-      tiroir: { position: [0.05, 0.85, 0.95], target: [0, 0.05, 0.28] },
+      tiroir: { position: [0.04, 0.8, 0.72], target: [0, 0.05, 0.32] },
+      // Drawer open: false bottom + keyhole (world z ≈ 0.26–0.44)
+      "double-fond": { position: [0, 0.72, 0.64], target: [0, 0.05, 0.37] },
+      // Hidden compartment, looking down at the note
+      note: { position: [0, 0.6, 0.52], target: [0, 0.03, 0.34] },
     },
     distance: { min: 0.4, max: 2.2 },
   },

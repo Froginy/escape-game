@@ -16,26 +16,31 @@ cp .env.example .env.local   # optionnel
 bun dev                      # http://localhost:3000
 ```
 
-La démo (2 scènes, un coffret à tiroir, un cadenas à code `1234`) fonctionne
-directement : ses panoramas de test sont déjà dans `public/scenes/`.
+Le jeu démarre dans le hall de l'IUT : les panoramas sont déjà dans `public/scenes/`.
 
-## Contenu de démo (exemple à remplacer)
+## Contenu actuel : la visite de l'IUT
 
-Le contenu actuel n'est **pas** le jeu : c'est un exemple minimal qui valide chaque
-brique et sert de modèle pour écrire le vrai contenu.
+Pour l'instant, on peut seulement **se déplacer** dans l'IUT (23 points de vue, photos
+Insta360) : rez-de-chaussée (`rdc-*` : hall, salle 003, couloir du studio et studio,
+porte vitrée, secrétariat, bureaux, salle de pause, couloir multimédia, escalier) et
+1er étage (`e1-*` : palier, salles 102 et 105). Le graphe est dans `src/game/scenes.ts`.
+Le couloir du 1er étage n'a pas encore de photo (la seule prise montrait une personne) :
+le palier mène directement aux salles 102 et 105.
 
-| Élément de démo | Où | Montre |
+**Pas de personne sur les photos** : le repo est public et le jeu sera en ligne.
+Une photo où quelqu'un apparaît (même les mains du photographe) n'est pas utilisée.
+
+Les briques de jeu restent dans le code, prêtes à resservir, mais aucune scène ne les
+utilise :
+
+| Brique | Où | Montre |
 | --- | --- | --- |
-| Scènes `scene-a`, `scene-b` | `src/game/scenes.ts`, `public/scenes/scene-*.webp` | navigation, variantes d'image, marqueurs conditionnels |
-| Pano `scene-a-tiroir-ouvert` | idem | variante d'image selon un flag |
-| Coffret à tiroir + clé | `src/components/inspect/models/Coffret.tsx`, `src/game/objects.ts` | inspection 3D, pièces animées, focus caméra, ramassage |
+| Coffret posé dans un panorama | `placedObjects` + `lights` d'une scène, `src/components/viewer/pano-objects/` | objet 3D dans la photo, éclairé et ombré selon les lampes de la photo, clic → inspection |
+| Coffret à tiroir, clé et double fond | `src/components/inspect/models/Coffret.tsx`, `src/game/objects.ts` | inspection 3D, pièces animées, focus caméra, ramassage, objet d'inventaire utilisé |
 | Cadenas `cadenas-b` (code `1234`) | `src/game/puzzles.ts`, `src/server/answers.ts` | énigme validée côté serveur, flag débloqué |
-| Flags / items de démo | `src/game/types.ts`, `src/game/items.ts` | listes fermées |
-| Générateur de panos de test | `scripts/make-test-panos.ts` | panos synthétiques sans photo |
+| Flags / items | `src/game/types.ts`, `src/game/items.ts` | listes fermées |
 
-Quand le vrai contenu arrive : remplacer ces entrées, supprimer les fichiers
-`public/scenes/scene-*` puis relancer `bun run optimize:panos` (le manifeste est
-réécrit), et retirer `make:test-panos` si plus utile.
+Le mécanisme de variantes d'image (`variants` d'une scène) existe aussi, sans exemple.
 
 ## Commandes
 
@@ -47,7 +52,6 @@ réécrit), et retirer `make:test-panos` si plus utile.
 | `bun run typecheck` | TypeScript sans émission |
 | `bun run optimize:panos` | `assets-src/panos/*.jpg` → `public/scenes/*.webp` |
 | `bun run optimize:models` | `assets-src/models/*.glb` → `public/models/*.glb` |
-| `bun run make:test-panos` | régénère les panoramas de test de la démo dans `assets-src/panos/` |
 
 Mode édition (dev uniquement) : `http://localhost:3000/play?edit=1`. Un clic dans le
 panorama affiche `{ yaw, pitch }` en degrés, le copie, et propose des snippets de
@@ -56,7 +60,7 @@ lien et de marqueur à coller dans `src/game/scenes.ts`.
 ## Pipeline d'assets
 
 Les fichiers bruts vont dans `assets-src/` (ignoré par git, à sauvegarder ailleurs).
-Les scripts produisent des fichiers **nommés par leur contenu** (`scene-a.552c2ca4.webp`)
+Les scripts produisent des fichiers **nommés par leur contenu** (`rdc-hall.1a2b3c4d.webp`)
 et mettent à jour `src/game/assets-manifest.json`. Ces fichiers sont servis avec
 `Cache-Control: public, max-age=31536000, immutable` : un navigateur ne les télécharge
 qu'une fois, et un fichier modifié change de nom. Il faut donc committer `public/` **et**
@@ -68,19 +72,39 @@ le manifeste après chaque passage des scripts.
    (stabilisation / FlowState, ou réglage manuel du niveau).
 2. Exporter en **JPG équirectangulaire, pleine résolution** (ratio 2:1, ex. 11968×5984
    en mode 72 MP ou 5760×2880 en standard), sans recadrage.
-3. Nommer le fichier en kebab-case avec l'id de la scène, ex. `assets-src/panos/bureau.jpg`
-   (variante d'état : `bureau-tiroir-ouvert.jpg`).
+3. Vérifier qu'**aucune personne** n'apparaît, puis nommer le fichier en kebab-case avec
+   l'id de la scène, ex. `assets-src/panos/rdc-bureau.jpg` (variante d'état :
+   `rdc-bureau-tiroir-ouvert.jpg`). Les originaux peuvent rester dans `photo/` (ignoré par git).
 4. Lancer :
    ```bash
    bun run optimize:panos
    ```
-   Le script vérifie le ratio 2:1 puis génère :
+   Le script vérifie le ratio 2:1, **efface le trépied** sous la caméra (voir plus bas)
+   puis génère :
    - `public/scenes/<id>.<hash>.webp` : 8192×4096, qualité 82 (ordinateurs)
    - `public/scenes/<id>-mobile.<hash>.webp` : 4096×2048, qualité 80 (petits écrans,
      et GPU qui ne gèrent pas les textures de 8192 px)
 
    Une source plus petite que 8192 px n'est pas agrandie. Les métadonnées EXIF,
    GPS compris, sont retirées. Les anciennes versions hashées du même id sont supprimées.
+
+#### Effacement du trépied
+
+`scripts/lib/nadir.ts`, appliqué automatiquement, sans toucher aux fichiers sources :
+le bas de la photo est reprojeté en vue plongeante (le sol y est un plan vu de face), le
+trépied (pixels nettement plus sombres ou plus brillants que le sol, reliés au centre)
+est repéré, puis, du meilleur au plus simple :
+
+1. **Carrelage régénéré** (`scripts/lib/tiles.ts`) : le quadrillage est mesuré sur le sol
+   visible (orientation, taille des carreaux, position des joints, teintes), et chaque
+   carreau caché sous le trépied et ses ombres est redessiné avec la texture d'un vrai
+   carreau propre de la bonne teinte, posé sur la grille : les joints se prolongent.
+2. **Copie de sol voisin**, choisie pour que les joints continuent, si le sol n'est pas un
+   carrelage régulier (tapis…).
+3. **Flou du sol alentour** si toute copie ramènerait un objet (sous un bureau…). Au tournage : garder un trépied fin et
+sombre, sur un sol dégagé, donne le meilleur résultat. Si le résultat d'une photo ne va
+pas, la forcer dans `NADIR_OVERRIDES` (`scripts/optimize-panos.ts`) puis la reconvertir
+seule : `bun run optimize:panos <id>`.
 
 ### Modèles 3D (Blender)
 

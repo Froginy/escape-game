@@ -10,59 +10,247 @@ import {
 } from "./types";
 
 /*
- * Scene graph. Angles are in degrees, as printed by edit mode (/play?edit=1).
+ * Scene graph: the IUT, ground floor ("rdc-") and first floor ("e1-").
+ * Angles are in degrees, as printed by edit mode (/play?edit=1). Links point
+ * at the doorway / corridor leading to the next viewpoint; every link has its
+ * way back. Arriving in a scene, the view faces away from the link back (you
+ * keep walking forward), see PanoramaViewer.
  * Set `sphereCorrection` BEFORE placing links and markers: positions are in
  * viewer space, so changing the correction afterwards shifts the image under them.
+ *
+ * No puzzles yet: only navigation. The 3D box (placedObjects) and markers
+ * come back once the game content is written.
  */
 const RAW_SCENES: SceneConfig[] = [
+  /* ---------- Ground floor: hall ---------- */
   {
-    id: "scene-a",
-    name: "Scène A",
-    panorama: "scene-a",
-    variants: [
-      { when: { flag: "tiroir-ouvert" }, panorama: "scene-a-tiroir-ouvert" },
+    id: "rdc-hall",
+    name: "Hall",
+    panorama: "rdc-hall",
+    defaultView: { yaw: 5, pitch: 0 },
+    links: [
+      { to: "rdc-hall-salle-003", yaw: 5, pitch: -15 },
+      { to: "rdc-acces-secretariat", yaw: 96, pitch: -15 },
+      { to: "rdc-hall-toilettes", yaw: 175, pitch: -15 },
     ],
-    defaultView: { yaw: 0, pitch: 0 },
-    links: [{ to: "scene-b", yaw: 90, pitch: -12 }],
-    markers: [
-      {
-        id: "coffret",
-        yaw: -30,
-        pitch: -18,
-        label: "Examiner le coffret",
-        icon: "inspect",
-        action: { type: "inspect", objectId: "coffret" },
-      },
-    ],
+    markers: [],
   },
   {
-    id: "scene-b",
-    name: "Scène B",
-    panorama: "scene-b",
-    links: [{ to: "scene-a", yaw: -90, pitch: -12 }],
-    markers: [
+    id: "rdc-hall-salle-003",
+    name: "Hall, devant la salle 003",
+    panorama: "rdc-hall-salle-003",
+    links: [
+      { to: "rdc-hall", yaw: 0, pitch: -15 },
+      { to: "rdc-salle-003", yaw: 88, pitch: -15 },
+      { to: "rdc-portes-coupe-feu", yaw: -167, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-salle-003",
+    name: "Salle 003",
+    panorama: "rdc-salle-003",
+    links: [{ to: "rdc-hall-salle-003", yaw: 160, pitch: -15 }],
+    markers: [],
+  },
+  {
+    id: "rdc-hall-toilettes",
+    name: "Hall, côté toilettes",
+    panorama: "rdc-hall-toilettes",
+    links: [
+      { to: "rdc-hall", yaw: 5, pitch: -15 },
+      { to: "rdc-couloir-multimedia", yaw: -175, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-couloir-multimedia",
+    name: "Couloir multimédia",
+    panorama: "rdc-couloir-multimedia",
+    links: [
+      { to: "rdc-hall-toilettes", yaw: 44, pitch: -15 },
+      { to: "rdc-couloir-escalier", yaw: -136, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-couloir-escalier",
+    name: "Couloir de l'escalier",
+    panorama: "rdc-couloir-escalier",
+    links: [
+      { to: "rdc-couloir-multimedia", yaw: 165, pitch: -15 },
+      // The flight turns: arrive facing the landing doors, not the wall.
       {
-        id: "cadenas",
-        yaw: 30,
-        pitch: -10,
-        label: "Un cadenas à code",
-        icon: "puzzle",
-        visibleWhen: { notFlag: "cadenas-ouvert" },
-        action: { type: "puzzle", puzzleId: "cadenas-b" },
-      },
-      {
-        id: "passage",
-        yaw: 0,
-        pitch: 5,
-        label: "Un passage s'est ouvert",
-        icon: "info",
-        visibleWhen: { flag: "cadenas-ouvert" },
-        action: {
-          type: "message",
-          text: "Le cadenas a cédé : un passage s'ouvre. (Fin de la démo)",
-        },
+        to: "e1-palier-escalier",
+        yaw: -51,
+        pitch: -15,
+        arrival: { yaw: 0, pitch: 0 },
       },
     ],
+    markers: [],
+  },
+
+  /* ---------- Ground floor: studio corridor, to the glass door ---------- */
+  {
+    id: "rdc-portes-coupe-feu",
+    name: "Portes coupe-feu",
+    panorama: "rdc-portes-coupe-feu",
+    links: [
+      { to: "rdc-hall-salle-003", yaw: 178, pitch: -15 },
+      { to: "rdc-couloir-studio", yaw: 4, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-couloir-studio",
+    name: "Couloir du studio",
+    panorama: "rdc-couloir-studio",
+    links: [
+      { to: "rdc-portes-coupe-feu", yaw: 86, pitch: -15 },
+      { to: "rdc-couloir-entree", yaw: -94, pitch: -15 },
+      { to: "rdc-studio-entree", yaw: -33, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-studio-entree",
+    name: "Studio",
+    panorama: "rdc-studio-entree",
+    links: [
+      { to: "rdc-couloir-studio", yaw: 178, pitch: -15 },
+      { to: "rdc-studio", yaw: 5, pitch: -25 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-studio",
+    name: "Studio, plateau",
+    panorama: "rdc-studio",
+    links: [{ to: "rdc-studio-entree", yaw: 60, pitch: -25 }],
+    markers: [],
+  },
+  {
+    id: "rdc-couloir-entree",
+    name: "Couloir",
+    panorama: "rdc-couloir-entree",
+    links: [
+      { to: "rdc-couloir-studio", yaw: -9, pitch: -15 },
+      { to: "rdc-porte-vitree", yaw: 171, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-porte-vitree",
+    name: "Porte vitrée",
+    panorama: "rdc-porte-vitree",
+    links: [{ to: "rdc-couloir-entree", yaw: 172, pitch: -15 }],
+    markers: [],
+  },
+
+  /* ---------- Ground floor: secretariat ---------- */
+  {
+    id: "rdc-acces-secretariat",
+    name: "Accès secrétariat",
+    panorama: "rdc-acces-secretariat",
+    links: [
+      { to: "rdc-hall", yaw: -92, pitch: -15 },
+      { to: "rdc-couloir-secretariat", yaw: 87, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-couloir-secretariat",
+    name: "Couloir du secrétariat",
+    panorama: "rdc-couloir-secretariat",
+    links: [
+      { to: "rdc-acces-secretariat", yaw: 59, pitch: -15 },
+      { to: "rdc-casiers", yaw: 177, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-casiers",
+    name: "Casiers",
+    panorama: "rdc-casiers",
+    links: [
+      { to: "rdc-couloir-secretariat", yaw: -149, pitch: -15 },
+      { to: "rdc-porte-salle-pause", yaw: -14, pitch: -15 },
+      { to: "rdc-bureau", yaw: 8, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-bureau",
+    name: "Bureau",
+    panorama: "rdc-bureau",
+    links: [
+      { to: "rdc-casiers", yaw: -170, pitch: -15 },
+      { to: "rdc-bureau-2", yaw: 60, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-bureau-2",
+    name: "Grand bureau",
+    panorama: "rdc-bureau-2",
+    links: [{ to: "rdc-bureau", yaw: -94, pitch: -15 }],
+    markers: [],
+  },
+  {
+    id: "rdc-porte-salle-pause",
+    name: "Devant la salle de pause",
+    panorama: "rdc-porte-salle-pause",
+    links: [
+      { to: "rdc-casiers", yaw: -160, pitch: -15 },
+      { to: "rdc-salle-pause", yaw: 0, pitch: -20 },
+    ],
+    markers: [],
+  },
+  {
+    id: "rdc-salle-pause",
+    name: "Salle de pause",
+    panorama: "rdc-salle-pause",
+    links: [{ to: "rdc-porte-salle-pause", yaw: 152, pitch: -15 }],
+    markers: [],
+  },
+
+  /* ---------- First floor ---------- */
+  {
+    id: "e1-palier-escalier",
+    name: "Palier, 1er étage",
+    panorama: "e1-palier-escalier",
+    links: [
+      { to: "rdc-couloir-escalier", yaw: -125, pitch: -30 },
+      // Both rooms are down the corridor behind the doors (no photo of the
+      // corridor itself yet): one arrow each, slightly apart.
+      { to: "e1-salle-102", yaw: -30, pitch: -15 },
+      { to: "e1-porte-105", yaw: 30, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "e1-salle-102",
+    name: "Salle 102",
+    panorama: "e1-salle-102",
+    links: [{ to: "e1-palier-escalier", yaw: -22, pitch: -15 }],
+    markers: [],
+  },
+  {
+    id: "e1-porte-105",
+    name: "Devant la salle 105",
+    panorama: "e1-porte-105",
+    links: [
+      { to: "e1-palier-escalier", yaw: -136, pitch: -15 },
+      { to: "e1-salle-105", yaw: 0, pitch: -20 },
+    ],
+    markers: [],
+  },
+  {
+    id: "e1-salle-105",
+    name: "Salle 105",
+    panorama: "e1-salle-105",
+    links: [{ to: "e1-porte-105", yaw: 149, pitch: -15 }],
+    markers: [],
   },
 ];
 
@@ -110,7 +298,44 @@ const sceneSchema = z.strictObject({
     })
     .optional(),
   defaultView: z.strictObject(angle).optional(),
-  links: z.array(z.strictObject({ to: z.string(), ...angle })),
+  links: z.array(
+    z.strictObject({
+      to: z.string(),
+      ...angle,
+      arrival: z.strictObject(angle).optional(),
+    }),
+  ),
+  placedObjects: z
+    .array(
+      z.strictObject({
+        objectId: z.enum(OBJECT_IDS),
+        label: z.string().min(1),
+        yaw: angle.yaw,
+        // Below the horizon: the distance comes from cameraHeight / tan(-pitch).
+        pitch: z.number().min(-89).max(-1),
+        cameraHeight: z.number().positive().max(5),
+        rotation: z.number().optional(),
+        scale: z.number().positive().optional(),
+        surfaceRadius: z.number().positive().max(5).optional(),
+      }),
+    )
+    .optional(),
+  lights: z
+    .array(
+      z.strictObject({
+        ...angle,
+        // Above the horizon: the position comes from height / tan(pitch).
+        pitch: z.number().min(1).max(90),
+        height: z.number().positive().max(20),
+        intensity: z.number().positive().max(5),
+        size: z.number().positive().max(5).optional(),
+        color: z
+          .string()
+          .regex(/^#[0-9a-f]{6}$/i)
+          .optional(),
+      }),
+    )
+    .optional(),
   markers: z.array(
     z.strictObject({
       id: z.string().regex(/^[a-z0-9-]+$/),
