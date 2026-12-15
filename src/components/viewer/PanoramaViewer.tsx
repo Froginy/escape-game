@@ -206,6 +206,16 @@ function createViewer(container: HTMLElement): {
     dispose: () => {
       unsubscribe();
       placed.dispose();
+      // A node change runs in async steps (load, fade, arrows) and checks
+      // `state.loadingNode` between them, stopping quietly when it changed.
+      // Destroyed mid-change (leaving the page or a Fast Refresh during a
+      // transition), the last step would run on the destroyed plugin:
+      // "Cannot read properties of undefined (reading 'clear')". Cancel the
+      // change first. `state` is not in the plugin's public types.
+      const tourState = (
+        tour as unknown as { state?: { loadingNode: string | null } }
+      ).state;
+      if (tourState) tourState.loadingNode = null;
       instance.destroy();
     },
   };
