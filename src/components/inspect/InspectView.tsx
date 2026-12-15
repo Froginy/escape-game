@@ -20,6 +20,7 @@ import { type CameraView, OBJECTS } from "@/game/objects";
 import { getScene } from "@/game/scenes";
 import { resolvePanorama, useGameStore } from "@/game/store";
 import type { ObjectId } from "@/game/types";
+import { CloseButton } from "../ui/CloseButton";
 import { MODELS } from "./models";
 
 const { ACTION } = CameraControlsImpl;
@@ -111,69 +112,66 @@ export default function InspectView({ objectId }: { objectId: ObjectId }) {
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 z-20 bg-black/75 opacity-0 backdrop-blur-sm"
+      className="fixed inset-0 z-20 flex items-center justify-center bg-night/80 p-4 pt-24 pb-44 opacity-0"
       role="dialog"
       aria-modal="true"
       aria-label={object.name}
     >
-      <Canvas
-        dpr={[1, 2]}
-        camera={{
-          position: object.overview.position,
-          fov: 40,
-          near: 0.01,
-          far: 50,
-        }}
-      >
-        <Suspense fallback={null}>
-          <PanoEnvironment url={envUrl} />
-          <Model focus={focus} resetView={resetView} />
-          <ContactShadows
-            position={[0, 0, 0]}
-            opacity={0.6}
-            scale={2.5}
-            blur={2.2}
-            far={0.8}
-            resolution={512}
-          />
-        </Suspense>
-        <directionalLight position={[2, 4, 3]} intensity={0.6} />
-        <CameraControls
-          ref={setControls}
-          makeDefault
-          minPolarAngle={MIN_POLAR}
-          maxPolarAngle={MAX_POLAR}
-          minDistance={object.distance.min}
-          maxDistance={object.distance.max}
-          smoothTime={0.35}
-          draggingSmoothTime={0.12}
-          mouseButtons={{
-            left: ACTION.ROTATE,
-            middle: ACTION.DOLLY,
-            right: ACTION.NONE,
-            wheel: ACTION.DOLLY,
+      <div className="panel relative h-full max-h-[640px] w-full max-w-[760px] overflow-hidden bg-[radial-gradient(circle,rgb(207_174_104/0.18)_15%,transparent_45%)]">
+        <div className="pointer-events-none absolute inset-3.5 rounded-xl border border-gold/40" />
+        <Canvas
+          dpr={[1, 2]}
+          camera={{
+            position: object.overview.position,
+            fov: 40,
+            near: 0.01,
+            far: 50,
           }}
-          touches={{
-            one: ACTION.TOUCH_ROTATE,
-            two: ACTION.TOUCH_DOLLY,
-            three: ACTION.NONE,
-          }}
-        />
-      </Canvas>
-
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-4">
-        <button
-          type="button"
-          onClick={close}
-          className="pointer-events-auto rounded-full bg-white/10 px-4 py-2 text-sm text-white backdrop-blur hover:bg-white/20"
         >
-          ← Retour
-        </button>
-        <h2 className="text-lg font-semibold text-white/90">{object.name}</h2>
+          <Suspense fallback={null}>
+            <PanoEnvironment url={envUrl} />
+            <Model focus={focus} resetView={resetView} />
+            <ContactShadows
+              position={[0, 0, 0]}
+              opacity={0.6}
+              scale={2.5}
+              blur={2.2}
+              far={0.8}
+              resolution={512}
+            />
+          </Suspense>
+          <directionalLight position={[2, 4, 3]} intensity={0.6} />
+          <CameraControls
+            ref={setControls}
+            makeDefault
+            minPolarAngle={MIN_POLAR}
+            maxPolarAngle={MAX_POLAR}
+            minDistance={object.distance.min}
+            maxDistance={object.distance.max}
+            smoothTime={0.35}
+            draggingSmoothTime={0.12}
+            mouseButtons={{
+              left: ACTION.ROTATE,
+              middle: ACTION.DOLLY,
+              right: ACTION.NONE,
+              wheel: ACTION.DOLLY,
+            }}
+            touches={{
+              one: ACTION.TOUCH_ROTATE,
+              two: ACTION.TOUCH_DOLLY,
+              three: ACTION.NONE,
+            }}
+          />
+        </Canvas>
+
+        <h2 className="pointer-events-none absolute left-8 top-7 font-display text-2xl font-semibold">
+          {object.name}
+        </h2>
+        <CloseButton onClick={close} className="absolute right-2.5 top-2.5" />
         <button
           type="button"
           onClick={resetView}
-          className="pointer-events-auto rounded-full bg-white/10 px-4 py-2 text-sm text-white backdrop-blur hover:bg-white/20"
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 cursor-pointer rounded-full border border-gold bg-panel px-5 py-2 font-display text-lg font-semibold hover:bg-moss"
         >
           Vue d'ensemble
         </button>

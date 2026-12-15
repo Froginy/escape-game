@@ -24,7 +24,7 @@ import { runMarkerAction } from "@/game/actions";
 import { getPanoQuality, type PanoQuality, panoUrl } from "@/game/assets";
 import { getScene, SCENES } from "@/game/scenes";
 import { resolvePanorama, useGameStore, visibleMarkers } from "@/game/store";
-import type { SceneConfig, SceneMarker } from "@/game/types";
+import type { SceneConfig } from "@/game/types";
 import { createPlacedObjects } from "./pano-objects";
 
 const EditModeOverlay = dynamic(() => import("./EditModeOverlay"), {
@@ -33,12 +33,12 @@ const EditModeOverlay = dynamic(() => import("./EditModeOverlay"), {
 
 const deg = (d = 0) => (d * Math.PI) / 180;
 
-const ICONS: Record<NonNullable<SceneMarker["icon"]>, string> = {
-  inspect: "🔍",
-  puzzle: "🔒",
-  pickup: "✋",
-  info: "✨",
-};
+function createArrow(): HTMLElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.innerHTML = '<img src="/ui/arrow.svg" alt="Se déplacer" />';
+  return button;
+}
 
 type Snapshot = ReturnType<typeof useGameStore.getState>;
 
@@ -68,13 +68,12 @@ function toNode(
 
 function toMarkers(scene: SceneConfig, state: Snapshot): MarkerConfig[] {
   return visibleMarkers(scene, state).map((marker) => {
-    const icon = marker.icon ?? "info";
     return {
       id: marker.id,
       position: { yaw: deg(marker.yaw), pitch: deg(marker.pitch) },
-      html: `<span aria-hidden="true">${ICONS[icon]}</span>`,
-      className: `hotspot hotspot--${icon}`,
-      size: { width: 48, height: 48 },
+      html: '<img src="/ui/hotspot.svg" alt="" />',
+      className: `hotspot hotspot--${marker.icon ?? "info"}`,
+      size: { width: 72, height: 72 },
       anchor: "center center",
       tooltip: marker.label,
     };
@@ -119,7 +118,8 @@ function createViewer(container: HTMLElement): {
   const instance = new Viewer({
     container,
     loadingTxt: "Chargement…",
-    navbar: ["zoom", "fullscreen"],
+    // The empty caption pushes fullscreen to the right, around the inventory.
+    navbar: ["zoom", "caption", "fullscreen"],
     defaultYaw: deg(startScene.defaultView?.yaw),
     defaultPitch: deg(startScene.defaultView?.pitch),
     touchmoveTwoFingers: false,
@@ -129,6 +129,11 @@ function createViewer(container: HTMLElement): {
       VirtualTourPlugin.withConfig({
         positionMode: "manual",
         renderMode: "3d",
+        arrowStyle: {
+          element: createArrow,
+          className: "tour-arrow",
+          size: { width: 68, height: 68 },
+        },
         nodes: SCENES.map((scene) => toNode(scene, initial, quality)),
         startNodeId: startScene.id,
         // Preloads only the panoramas linked to the current node.
