@@ -20,13 +20,15 @@ Le jeu démarre dans le hall de l'IUT : les panoramas sont déjà dans `public/s
 
 ## Contenu actuel : la visite de l'IUT
 
-On peut **se déplacer** dans l'IUT (27 points de vue, photos Insta360) : rez-de-chaussée
+On peut **se déplacer** dans l'IUT (32 points de vue, photos Insta360) : rez-de-chaussée
 (`rdc-*` : hall, salle 003, couloir du studio et studio, porte vitrée, secrétariat,
-bureaux, salle de pause, couloir multimédia, couloir de l'escalier) et 1er étage (`e1-*`).
+bureaux, salle de pause, couloir multimédia, couloir de l'escalier, amphithéâtre) et
+1er étage (`e1-*`). L'amphithéâtre a deux portes : au bout du couloir du secrétariat (en
+haut) et au fond, à côté de la cage d'escalier du couloir de l'escalier.
 Deux escaliers : le grand escalier part du hall (porte « Accès étage ») vers son palier,
-puis l'entrée des toilettes, d'où partent les toilettes et le couloir des salles 102 et 105 ;
-après la 105, ce couloir mène à son fond, où arrive l'escalier du couloir de l'escalier.
-Le couloir qui part de l'entrée des toilettes à l'opposé n'est pas photographié.
+qui donne sur le couloir du 1er étage (toilettes, salle 102) ; ce couloir passe devant la
+105 et mène à son fond, où arrive l'escalier du couloir de l'escalier.
+Le bout de couloir de l'autre côté des toilettes n'est pas photographié.
 Le graphe est dans `src/game/scenes.ts`.
 
 **Pas de personne sur les photos** : le repo est public et le jeu sera en ligne.
