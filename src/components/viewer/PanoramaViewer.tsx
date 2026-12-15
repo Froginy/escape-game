@@ -25,6 +25,7 @@ import { getPanoQuality, type PanoQuality, panoUrl } from "@/game/assets";
 import { getScene, SCENES } from "@/game/scenes";
 import { resolvePanorama, useGameStore, visibleMarkers } from "@/game/store";
 import type { SceneConfig, SceneMarker } from "@/game/types";
+import { createPlacedObjects } from "./pano-objects";
 
 const EditModeOverlay = dynamic(() => import("./EditModeOverlay"), {
   ssr: false,
@@ -81,6 +82,26 @@ function toMarkers(scene: SceneConfig, state: Snapshot): MarkerConfig[] {
 }
 
 /**
+ * Where to look when entering `toId` from `fromId`: the link's `arrival` if
+ * set, otherwise away from the link that leads back, so the player keeps
+ * facing the way they were walking. Without a link back, PSV keeps its
+ * default (the clicked link's direction).
+ */
+function arrivalView(toId: string, fromId?: string) {
+  if (!fromId) return {};
+  const used = getScene(fromId).links.find((link) => link.to === toId);
+  if (used?.arrival) {
+    return {
+      rotateTo: { yaw: deg(used.arrival.yaw), pitch: deg(used.arrival.pitch) },
+    };
+  }
+  const back = getScene(toId).links.find((link) => link.to === fromId);
+  if (!back) return {};
+  const yaw = ((back.yaw + 360) % 360) - 180; // opposite direction, in ]-180, 180]
+  return { rotateTo: { yaw: deg(yaw), pitch: 0 } };
+}
+
+/**
  * Creates the viewer and wires it to the store. Returns a disposer.
  */
 function createViewer(container: HTMLElement): {
@@ -112,23 +133,36 @@ function createViewer(container: HTMLElement): {
         startNodeId: startScene.id,
         // Preloads only the panoramas linked to the current node.
         preload: true,
-        transitionOptions: {
+        // Plain cross-fade, no camera spin: with rotation off, PSV pre-rotates
+        // the new panorama so it fades in aligned with the current view, then
+        // sets the arrival direction (rotateTo) once the fade is done.
+        transitionOptions: (toNode, fromNode) => ({
           showLoader: true,
-          speed: "20rpm",
+          speed: 700, // ms
           effect: "fade",
-          rotation: true,
-        },
+          rotation: false,
+          ...arrivalView(toNode.id, fromNode?.id),
+        }),
       }),
     ],
   });
 
   const markers = instance.getPlugin<MarkersPlugin>(MarkersPlugin);
   const tour = instance.getPlugin<VirtualTourPlugin>(VirtualTourPlugin);
+  const placed = createPlacedObjects(instance, (config) =>
+    runMarkerAction({ type: "inspect", objectId: config.objectId }),
+  );
+
+  // 3D objects belong to one panorama: drop them as soon as another one starts
+  // loading, and add those of the new node once it is displayed.
+  instance.addEventListener("panorama-load", () => placed.clear());
 
   tour.addEventListener("node-changed", ({ node }) => {
     const state = useGameStore.getState();
     if (state.sceneId !== node.id) state.setScene(node.id);
-    markers.setMarkers(toMarkers(getScene(node.id), state));
+    const scene = getScene(node.id);
+    markers.setMarkers(toMarkers(scene, state));
+    placed.show(scene, state, panoUrl(resolvePanorama(scene, state), quality));
   });
 
   markers.addEventListener("select-marker", ({ marker }) => {
@@ -159,12 +193,14 @@ function createViewer(container: HTMLElement): {
     }
     const node = tour.getCurrentNode();
     if (node) markers.setMarkers(toMarkers(getScene(node.id), state));
+    placed.update(state);
   });
 
   return {
     instance,
     dispose: () => {
       unsubscribe();
+      placed.dispose();
       instance.destroy();
     },
   };
