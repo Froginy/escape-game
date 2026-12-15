@@ -18,7 +18,7 @@ export const MANIFEST_PATH = path.join(
 );
 
 export type PanoEntry = {
-  /** Path under /public, e.g. "/scenes/scene-a.3f9a1c2e.webp" */
+  /** Path under /public, e.g. "/scenes/rdc-hall.3f9a1c2e.webp" */
   desktop: string;
   mobile: string;
 };
@@ -63,7 +63,7 @@ function escapeRegExp(value: string): string {
 }
 
 /**
- * Removes previous hashed outputs of `basename` (e.g. "scene-a" or "scene-a-mobile")
+ * Removes previous hashed outputs of `basename` (e.g. "rdc-hall" or "rdc-hall-mobile")
  * from `dir`, except the file just written. Only touches files of that exact
  * basename, so assets whose source is absent on this machine are left alone.
  */

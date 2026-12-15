@@ -1,5 +1,6 @@
 /**
- * bun run optimize:panos
+ * bun run optimize:panos              (all photos)
+ * bun run optimize:panos rdc-hall ...  (only these ids)
  *
  * Reads assets-src/panos/*.jpg (equirectangular, 2:1) and writes to public/scenes/:
  *   <id>.<hash>.webp         8192×4096, quality 82  (desktop)
@@ -7,6 +8,8 @@
  * then updates src/game/assets-manifest.json.
  *
  * Sources are never upscaled: a 5760×2880 export stays 5760 wide.
+ * The tripod under the camera is removed first (scripts/lib/nadir.ts); the
+ * source files themselves are never modified.
  */
 import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -20,9 +23,28 @@ import {
   removeStaleOutputs,
   writeManifest,
 } from "./lib/assets";
+import { removeTripod } from "./lib/nadir";
 
 const SRC_DIR = path.join(ROOT, "assets-src", "panos");
 const OUT_DIR = path.join(ROOT, "public", "scenes");
+
+/**
+ * Tripod removal overrides, decided by looking at the result (top-down view
+ * of the nadir). By default: tiles regenerated, else floor copy, else blur.
+ * "disc" = skip the tile regeneration (wrong tile colors), "tripod" = copy
+ * floor over the tripod only (a larger area would cover something else, e.g.
+ * a door frame), "smooth" = blur (copies bring a wrong piece of pattern).
+ */
+const NADIR_OVERRIDES: Record<string, "disc" | "tripod" | "smooth"> = {
+  "rdc-hall": "smooth",
+  "rdc-porte-salle-pause": "tripod",
+  "rdc-bureau": "tripod",
+  "e1-salle-102": "tripod",
+  // Tiles drawn over the black mat / wrong pattern / chair feet copied in:
+  "rdc-porte-vitree": "disc",
+  "rdc-salle-003": "disc",
+  "rdc-bureau-2": "disc",
+};
 
 const VARIANTS = [
   { key: "desktop", suffix: "", width: 8192, quality: 82 },
@@ -47,8 +69,10 @@ async function main() {
   const manifest = await readManifest();
   let failures = 0;
 
+  const only = new Set(process.argv.slice(2));
   for (const file of files.sort()) {
     const id = file.replace(/\.jpe?g$/i, "");
+    if (only.size > 0 && !only.has(id)) continue;
     const input = path.join(SRC_DIR, file);
 
     if (!ID_PATTERN.test(id) || id.endsWith("-mobile")) {
@@ -71,6 +95,18 @@ async function main() {
     const sourceSize = (await stat(input)).size;
     console.log(`• ${file} (${width}×${height}, ${formatBytes(sourceSize)})`);
 
+    const cleaned = await removeTripod(input, { force: NADIR_OVERRIDES[id] });
+    console.log(
+      `  trépied retiré (${{ tiles: "carrelage régénéré", disc: "copie de sol, ombres comprises", tripod: "copie de sol, trépied seul", smooth: "flou, zone encombrée" }[cleaned.method]})`,
+    );
+    const raw = {
+      raw: {
+        width: cleaned.width,
+        height: cleaned.height,
+        channels: 3 as const,
+      },
+    };
+
     const entry = { desktop: "", mobile: "" };
     for (const variant of VARIANTS) {
       const targetWidth = Math.min(variant.width, width);
@@ -79,7 +115,7 @@ async function main() {
           `  ⚠ source plus petite que ${variant.width}px : ${variant.key} reste à ${targetWidth}px`,
         );
       }
-      const buffer = await sharp(input)
+      const buffer = await sharp(cleaned.data, raw)
         .resize({
           width: targetWidth,
           height: targetWidth / 2,

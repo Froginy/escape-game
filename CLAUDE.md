@@ -27,6 +27,8 @@ src/app/play/page.tsx            le jeu (page statique qui rend <Game/>)
 src/app/actions/check-answer.ts  server action : valide une réponse → { ok, unlock }
 src/components/Game.tsx          assemble viewer + HUD + inspection + modales (dynamic ssr:false)
 src/components/viewer/           PanoramaViewer (PSV), EditModeOverlay (?edit=1, dev)
+src/components/viewer/pano-objects/  objets 3D posés dans le panorama (three.js pur, registre id → fabrique)
+src/components/three/            code three.js partagé : env-texture (éclairage depuis le pano), wood (textures bois procédurales)
 src/components/inspect/          InspectView (Canvas R3F), Padlock (cadenas 3D des énigmes) + models/ (registre id → composant)
 src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton
 public/ui/                       icônes SVG exportées de Figma (thème « Serre Botanique », tokens dans globals.css)
@@ -39,16 +41,20 @@ src/game/actions.ts              exécution des actions de marqueur
 src/game/assets.ts               URLs d'assets (manifeste, CDN, choix mobile/desktop)
 src/game/assets-manifest.json    GÉNÉRÉ par les scripts : id logique → fichier hashé
 src/server/answers.ts            réponses + flags débloqués ('server-only')
-scripts/                         make-test-panos, optimize-panos, optimize-models
+scripts/                         optimize-panos, optimize-models
 assets-src/                      sources brutes, ignorées par git (sauf README)
+photo/                           photos 360 originales déposées à la main, ignorées par git
 ```
 
-## État actuel : contenu de démo
+## État actuel : visite de l'IUT, sans énigmes
 
-Les scènes `scene-a` / `scene-b`, le coffret, la clé et le cadenas `cadenas-b` (code
-`1234`) sont un **exemple** qui valide chaque brique, pas le jeu. Les garder comme
-modèle tant que le vrai contenu n'existe pas, puis les remplacer (liste complète
-dans le README, section « Contenu de démo »).
+Les scènes sont les vraies photos de l'IUT (`rdc-*` rez-de-chaussée, `e1-*` 1er étage),
+reliées pour se déplacer ; aucune énigme ni indice pour l'instant. Le coffret (inspection
+et version posée dans un pano), la clé et le cadenas `cadenas-b` (code `1234`) restent
+dans le code comme modèles, sans scène qui les utilise (README, « Contenu actuel »).
+
+**Jamais de personne sur une photo utilisée** (repo public, jeu en ligne) : écarter la
+prise et signaler qu'il manque ce point de vue.
 
 ## Repo public : attention aux réponses
 
@@ -66,6 +72,12 @@ d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, avec un
 - **Réponses côté serveur uniquement** : jamais de réponse ni d'indice de validation dans
   `src/game/` ou `src/components/`. Tout passe par `checkAnswer` → `verifyAnswer`
   (`src/server/answers.ts`, normalisation casse/espaces/accents).
+- **Trépied** : `optimize:panos` l'efface (`scripts/lib/nadir.ts`, vue plongeante) :
+  carrelage régénéré sur la grille mesurée (`scripts/lib/tiles.ts`), sinon copie de sol
+  voisin, sinon flou. Vérifier le résultat en reprojetant le nadir de la sortie (le bandeau
+  du bas de l'équirectangulaire est illisible). Si une photo ressort mal : `NADIR_OVERRIDES`
+  dans `scripts/optimize-panos.ts` (`"disc"` = sans régénération, `"tripod"`, `"smooth"`),
+  puis `bun run optimize:panos <id>` pour ne reconvertir que cette photo.
 - **Assets uniquement via les scripts** : jamais de fichier copié à la main dans
   `public/scenes` ou `public/models`. Les scripts produisent des noms hashés
   (`<id>.<hash>.webp`) servis en `Cache-Control: immutable` (cf. `next.config.ts`),
@@ -102,7 +114,10 @@ d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, avec un
    (degrés) **avant** de placer liens et marqueurs (ils sont en coordonnées viewer).
 4. Ouvrir `/play?edit=1` (dev), cliquer aux endroits voulus : le panneau donne
    `{ yaw, pitch }` (copié automatiquement) et des snippets lien / marqueur à coller.
-5. Ajouter les liens dans les deux sens (`links: [{ to, yaw, pitch }]`).
+5. Ajouter les liens dans les deux sens (`links: [{ to, yaw, pitch }]`), pointés sur la porte /
+   le couloir. Le passage est un fondu sans rotation ; à l'arrivée on regarde à l'opposé du
+   lien retour (on continue d'avancer). Si ça tombe mal (escalier tournant…), ajouter
+   `arrival: { yaw, pitch }` sur le lien de départ (angles dans le pano d'arrivée).
 6. Variante d'image selon l'état : `variants: [{ when: { flag: "..." }, panorama: "<id-variante>" }]`
    (la première qui matche gagne). Les voisins sont préchargés automatiquement.
 
@@ -120,6 +135,36 @@ d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, avec un
    Appeler `focus("<vue>")` / `resetView()` reçus en props pour les mouvements caméra.
 5. L'enregistrer dans `MODELS` (`models/index.ts`) et ajouter un marqueur
    `action: { type: "inspect", objectId: "<id>" }` dans la scène.
+
+## Poser un objet 3D dans un panorama
+
+Pour qu'un objet inspectable soit visible dans la photo (sur une table, au sol…) et
+cliquable directement, sans marqueur :
+
+1. `/play?edit=1`, cliquer au centre de l'endroit où l'objet repose : `{ yaw, pitch }`
+   (pitch négatif, sous l'horizon).
+2. Dans la scène, `placedObjects: [{ objectId, label, yaw, pitch, cameraHeight, rotation?, scale? }]`.
+   `cameraHeight` = hauteur de l'objectif au-dessus de la surface, en mètres : elle fixe
+   la distance (`cameraHeight / tan(-pitch)`), donc la taille apparente. La mesurer à la
+   prise de vue (hauteur du trépied − hauteur de la table) plutôt que l'estimer.
+3. Version panorama de l'objet : une fabrique three.js dans
+   `src/components/viewer/pano-objects/` (registre `PANO_OBJECTS`), qui reçoit l'état du
+   jeu (`update`) pour refléter tiroirs ouverts, etc. Avec un `.glb`, la charger avec
+   `GLTFLoader` + `MeshoptDecoder` sur le même fichier que l'inspection.
+4. Lumières de la scène (`lights`) : une entrée par source visible sur la photo
+   (plafonnier, spot, fenêtre), `{ yaw, pitch, height, intensity, size?, color? }`.
+   `yaw`/`pitch` = centre de la lampe (mode édition), `height` = hauteur de la lampe
+   au-dessus de l'objectif (plafond − hauteur caméra), `intensity` relative (1 = source
+   principale), `size` en mètres (plus c'est grand, plus l'ombre est floue). Chaque
+   source éclaire l'objet depuis sa vraie position et projette une ombre douce (VSM) sur
+   un disque invisible de rayon `surfaceRadius` (le plateau). Une fenêtre lointaine et
+   basse donne une ombre longue et très floue ; c'est voulu. Astuce : repérer les lampes
+   en cherchant les zones saturées du JPG source (pixels ≥ 250).
+5. Rendu : PSV rend en `outputColorSpace = LinearSRGB` (pixels du pano inchangés) : les
+   matériaux éclairés doivent passer par `MaterialSet` (`shared.ts`), qui encode en sRGB
+   dans le shader, sinon ils sortent trop sombres. Le pano sert aussi d'environment map
+   (`loadEnvTexture`) pour la lumière diffuse et les reflets. Les ombres sont activées
+   sur le renderer de PSV via `setCustomRenderer` (`pano-objects/index.ts`).
 
 ## Ajouter une énigme
 

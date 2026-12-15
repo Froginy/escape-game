@@ -44,3 +44,6 @@ next-env.d.ts
 # raw assets (Insta360 exports, Blender .glb): only the README is versioned
 /assets-src/*
 !/assets-src/README.md
+
+# Raw 360 photos dropped by hand (sources go to assets-src/ via the scripts)
+/photo/
