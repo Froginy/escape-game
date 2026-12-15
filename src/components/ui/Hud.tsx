@@ -31,6 +31,8 @@ export function Hud() {
   const message = useGameStore((s) => s.message);
   const showMessage = useGameStore((s) => s.showMessage);
   const dismissMessage = useGameStore((s) => s.dismissMessage);
+  const hasNotebook = useGameStore((s) => s.inventory.includes("carnet"));
+  const openNotebook = useGameStore((s) => s.openNotebook);
 
   useEffect(() => {
     if (!message) return;
@@ -46,10 +48,16 @@ export function Hud() {
       <div className="pointer-events-none fixed inset-x-0 top-4 z-10 flex justify-center sm:top-10">
         <ElapsedTimer />
       </div>
-      {/* shortcut: no hints in the game yet, wire this button once they exist */}
+      {/* Opens the notebook, where clues get written down. */}
       <button
         type="button"
-        onClick={() => showMessage("Aucun indice pour le moment.")}
+        onClick={() =>
+          hasNotebook
+            ? openNotebook()
+            : showMessage(
+                "Rien pour noter les indices… Un carnet traîne peut-être sur un bureau.",
+              )
+        }
         aria-label="Indice"
         className="fixed right-4 top-4 z-10 flex cursor-pointer items-center gap-3.5 rounded-[20px] bg-gold p-3.5 font-display font-bold text-night hover:bg-cream sm:right-12 sm:top-10 sm:px-6"
       >

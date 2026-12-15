@@ -26,6 +26,8 @@ export type PanoEntry = {
 export type AssetManifest = {
   panos: Record<string, PanoEntry>;
   models: Record<string, string>;
+  /** Close-up photos (clues): id → path under /public */
+  photos: Record<string, string>;
 };
 
 /** Ids are used as file names and config keys: keep them boring. */
@@ -39,9 +41,13 @@ export async function readManifest(): Promise<AssetManifest> {
   try {
     const raw = await readFile(MANIFEST_PATH, "utf8");
     const parsed = JSON.parse(raw) as Partial<AssetManifest>;
-    return { panos: parsed.panos ?? {}, models: parsed.models ?? {} };
+    return {
+      panos: parsed.panos ?? {},
+      models: parsed.models ?? {},
+      photos: parsed.photos ?? {},
+    };
   } catch {
-    return { panos: {}, models: {} };
+    return { panos: {}, models: {}, photos: {} };
   }
 }
 
@@ -52,6 +58,9 @@ export async function writeManifest(manifest: AssetManifest): Promise<void> {
     ),
     models: Object.fromEntries(
       Object.entries(manifest.models).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+    photos: Object.fromEntries(
+      Object.entries(manifest.photos).sort(([a], [b]) => a.localeCompare(b)),
     ),
   };
   await mkdir(path.dirname(MANIFEST_PATH), { recursive: true });

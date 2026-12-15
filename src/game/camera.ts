@@ -1,0 +1,20 @@
+/** f-numbers of the studio camera's kit lens, in 1/3 stops, as it shows them. */
+export const APERTURE_STOPS = [
+  "3.5",
+  "4",
+  "4.5",
+  "5",
+  "5.6",
+  "6.3",
+  "7.1",
+  "8",
+  "9",
+  "10",
+  "11",
+  "13",
+  "14",
+  "16",
+  "18",
+  "20",
+  "22",
+] as const;

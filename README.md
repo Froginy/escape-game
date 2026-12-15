@@ -56,10 +56,12 @@ Le mécanisme de variantes d'image (`variants` d'une scène) existe aussi, sans 
 | `bun run typecheck` | TypeScript sans émission |
 | `bun run optimize:panos` | `assets-src/panos/*.jpg` → `public/scenes/*.webp` |
 | `bun run optimize:models` | `assets-src/models/*.glb` → `public/models/*.glb` |
+| `bun run optimize:photos` | `assets-src/photos/*.jpg` → `public/photos/*.webp` (photos de détail des indices) |
 
 Mode édition (dev uniquement) : `http://localhost:3000/play?edit=1`. Un clic dans le
 panorama affiche `{ yaw, pitch }` en degrés, le copie, et propose des snippets de
-lien et de marqueur à coller dans `src/game/scenes.ts`.
+lien et de marqueur à coller dans `src/game/scenes.ts`. Toujours en dev,
+`/play?scene=<id>&yaw=…&pitch=…` démarre directement dans une scène.
 
 ## Pipeline d'assets
 

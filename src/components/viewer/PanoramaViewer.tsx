@@ -118,13 +118,17 @@ function arrivalView(toId: string, fromId?: string) {
 /**
  * Creates the viewer and wires it to the store. Returns a disposer.
  */
-function createViewer(container: HTMLElement): {
+function createViewer(
+  container: HTMLElement,
+  startView?: { yaw: number; pitch: number },
+): {
   instance: Viewer;
   dispose: () => void;
 } {
   const quality = getPanoQuality();
   const initial = useGameStore.getState();
   const startScene = getScene(initial.sceneId);
+  const view = startView ?? startScene.defaultView;
   // Panorama currently assigned to each node, to detect variant changes.
   const assigned = new Map(
     SCENES.map((scene) => [scene.id, resolvePanorama(scene, initial)]),
@@ -135,8 +139,8 @@ function createViewer(container: HTMLElement): {
     loadingTxt: "Chargement…",
     // The empty caption pushes fullscreen to the right, around the inventory.
     navbar: ["zoom", "caption", "fullscreen"],
-    defaultYaw: deg(startScene.defaultView?.yaw),
-    defaultPitch: deg(startScene.defaultView?.pitch),
+    defaultYaw: deg(view?.yaw),
+    defaultPitch: deg(view?.pitch),
     touchmoveTwoFingers: false,
     mousewheelCtrlKey: false,
     plugins: [
@@ -170,7 +174,7 @@ function createViewer(container: HTMLElement): {
   const markers = instance.getPlugin<MarkersPlugin>(MarkersPlugin);
   const tour = instance.getPlugin<VirtualTourPlugin>(VirtualTourPlugin);
   const placed = createPlacedObjects(instance, (config) =>
-    runMarkerAction({ type: "inspect", objectId: config.objectId }),
+    runMarkerAction(config.action),
   );
 
   // 3D objects belong to one panorama: drop them as soon as another one starts
@@ -260,8 +264,20 @@ export default function PanoramaViewer() {
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const sceneId = useGameStore((s) => s.sceneId);
   const searchParams = useSearchParams();
-  const editMode =
-    process.env.NODE_ENV === "development" && searchParams.get("edit") === "1";
+  const dev = process.env.NODE_ENV === "development";
+  const editMode = dev && searchParams.get("edit") === "1";
+  // Dev only: /play?scene=<id>&yaw=…&pitch=… starts there (placing objects,
+  // testing a room without walking to it). Read once, at creation.
+  const [startAt] = useState(() => {
+    const id = dev ? searchParams.get("scene") : null;
+    if (!id || !SCENES.some((scene) => scene.id === id)) return null;
+    const yaw = Number(searchParams.get("yaw") ?? Number.NaN);
+    const pitch = Number(searchParams.get("pitch") ?? 0);
+    return {
+      id,
+      view: Number.isFinite(yaw) ? { yaw, pitch: pitch || 0 } : undefined,
+    };
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -273,7 +289,8 @@ export default function PanoramaViewer() {
     // "Cannot read properties of undefined (reading 'loadNode')".
     let created: ReturnType<typeof createViewer> | null = null;
     const timer = window.setTimeout(() => {
-      created = createViewer(container);
+      if (startAt) useGameStore.getState().setScene(startAt.id);
+      created = createViewer(container, startAt?.view);
       setViewer(created.instance);
     }, 0);
     return () => {
@@ -283,7 +300,7 @@ export default function PanoramaViewer() {
         created.dispose();
       }
     };
-  }, []);
+  }, [startAt]);
 
   return (
     <>

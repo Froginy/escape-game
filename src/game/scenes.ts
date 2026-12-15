@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { MANIFEST } from "./assets";
 import {
+  CLUE_IDS,
   type Condition,
+  DEVICE_IDS,
   FLAGS,
   ITEM_IDS,
   MINIGAME_IDS,
   OBJECT_IDS,
+  PANO_MODEL_IDS,
   PUZZLE_IDS,
   type SceneConfig,
 } from "./types";
@@ -19,8 +22,10 @@ import {
  * Set `sphereCorrection` BEFORE placing links and markers: positions are in
  * viewer space, so changing the correction afterwards shifts the image under them.
  *
- * No puzzles yet: only navigation. The 3D box (placedObjects) and markers
- * come back once the game content is written.
+ * The game starts in the amphitheatre, in front of the board (START_SCENE_ID),
+ * where the notebook lies on the desk. Clues: board of room 105, laptop of
+ * room 102, camera of the studio, test paper of room 003 scanned in the break
+ * room.
  */
 const RAW_SCENES: SceneConfig[] = [
   /* ---------- Ground floor: hall ---------- */
@@ -59,7 +64,17 @@ const RAW_SCENES: SceneConfig[] = [
     name: "Salle 003",
     panorama: "rdc-salle-003",
     links: [{ to: "rdc-hall-salle-003", yaw: 160, pitch: -15 }],
-    markers: [],
+    markers: [
+      {
+        // Test paper on the small desk in front of the board.
+        id: "copie-interro",
+        yaw: 54,
+        pitch: -15,
+        label: "Une copie d'interro",
+        icon: "pickup",
+        action: { type: "pickup", itemId: "copie-interro" },
+      },
+    ],
   },
   {
     id: "rdc-hall-toilettes",
@@ -145,6 +160,26 @@ const RAW_SCENES: SceneConfig[] = [
     panorama: "rdc-studio",
     links: [{ to: "rdc-studio-entree", yaw: 60, pitch: -25 }],
     markers: [],
+    placedObjects: [
+      {
+        // Over the real camera of the photo, on the low table by the cone
+        // (0.84 m under the lens: from the 50 cm cone, −17.4° to −37.6°).
+        model: "appareil-photo",
+        label: "L'appareil photo",
+        action: { type: "device", deviceId: "appareil-photo" },
+        yaw: -14,
+        pitch: -39.5,
+        cameraHeight: 0.84,
+        rotation: -40,
+        surfaceRadius: 0.35,
+      },
+    ],
+    lights: [
+      { yaw: -111.6, pitch: 42.3, height: 1.3, intensity: 1, size: 0.2 },
+      { yaw: 59.4, pitch: 41, height: 1.3, intensity: 1, size: 0.2 },
+      { yaw: -62, pitch: 40.5, height: 1.3, intensity: 0.4, size: 0.15 },
+      { yaw: 111.6, pitch: 42.8, height: 1.3, intensity: 0.4, size: 0.15 },
+    ],
   },
   {
     id: "rdc-couloir-entree",
@@ -259,6 +294,8 @@ const RAW_SCENES: SceneConfig[] = [
     id: "rdc-amphi-tableau",
     name: "Amphithéâtre, devant le tableau",
     panorama: "rdc-amphi-tableau",
+    // Start of the game: facing the tables, the notebook on the 2nd row.
+    defaultView: { yaw: -8, pitch: -26 },
     links: [
       { to: "rdc-amphi-allee", yaw: 70, pitch: -15 },
       // Door at the back (exit sign, left of the posters): the corridor of
@@ -271,6 +308,30 @@ const RAW_SCENES: SceneConfig[] = [
       },
     ],
     markers: [],
+    placedObjects: [
+      {
+        model: "carnet",
+        label: "Un carnet de route",
+        action: { type: "pickup", itemId: "carnet" },
+        // 2nd row of tables, left of the navigation arrows of the start
+        // view. Top ~1.05 m under the lens: 0.45 m deep, front edge at
+        // −39.7°, back edge at −31.4° (h = 0.45 / (1/tan 31.4° − 1/tan 39.7°)).
+        yaw: -28,
+        pitch: -35.5,
+        cameraHeight: 1.05,
+        rotation: 28,
+        surfaceRadius: 0.45,
+      },
+    ],
+    // 60 cm ceiling panels (saturated zones of the source photo); the big
+    // one on the right is the closest.
+    lights: [
+      { yaw: 73.2, pitch: 38.5, height: 1.3, intensity: 1, size: 0.6 },
+      { yaw: -68.2, pitch: 24.2, height: 1.3, intensity: 0.55, size: 0.6 },
+      { yaw: -98.2, pitch: 23.2, height: 1.3, intensity: 0.5, size: 0.6 },
+      { yaw: 116.2, pitch: 21.1, height: 1.3, intensity: 0.35, size: 0.6 },
+      { yaw: -124.3, pitch: 17.7, height: 1.3, intensity: 0.3, size: 0.6 },
+    ],
   },
   {
     id: "rdc-salle-pause",
@@ -278,6 +339,32 @@ const RAW_SCENES: SceneConfig[] = [
     panorama: "rdc-salle-pause",
     links: [{ to: "rdc-porte-salle-pause", yaw: 152, pitch: -15 }],
     markers: [],
+    placedObjects: [
+      {
+        model: "scanner",
+        label: "Un scanner",
+        action: { type: "device", deviceId: "scanner" },
+        // Far half of the table, 0.83 m under the lens.
+        yaw: 8,
+        pitch: -29,
+        cameraHeight: 0.83,
+        rotation: 0,
+        surfaceRadius: 0.45,
+      },
+    ],
+    lights: [
+      // Large ceiling panel, then a downlight and the window.
+      { yaw: -90, pitch: 72, height: 1.1, intensity: 1, size: 1.2 },
+      { yaw: -40, pitch: 36, height: 1.1, intensity: 0.4, size: 0.15 },
+      {
+        yaw: -9,
+        pitch: 2,
+        height: 0.1,
+        intensity: 0.3,
+        size: 1,
+        color: "#dfe8ff",
+      },
+    ],
   },
 
   /* ---------- First floor ---------- */
@@ -409,7 +496,17 @@ const RAW_SCENES: SceneConfig[] = [
     name: "Salle 105",
     panorama: "e1-salle-105",
     links: [{ to: "e1-porte-105", yaw: 149, pitch: -15 }],
-    markers: [],
+    markers: [
+      {
+        // Red "3 batteries", underlined, low on the left of the board.
+        id: "tableau-batteries",
+        yaw: 1,
+        pitch: -4,
+        label: "Quelque chose est souligné au tableau",
+        icon: "inspect",
+        action: { type: "clue", clueId: "batteries" },
+      },
+    ],
   },
 ];
 
@@ -439,6 +536,8 @@ const actionSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("pickup"), itemId: z.enum(ITEM_IDS) }),
   z.strictObject({ type: z.literal("message"), text: z.string().min(1) }),
+  z.strictObject({ type: z.literal("clue"), clueId: z.enum(CLUE_IDS) }),
+  z.strictObject({ type: z.literal("device"), deviceId: z.enum(DEVICE_IDS) }),
 ]);
 
 const panoramaId = z.string().refine((id) => id in MANIFEST.panos, {
@@ -471,8 +570,9 @@ const sceneSchema = z.strictObject({
   placedObjects: z
     .array(
       z.strictObject({
-        objectId: z.enum(OBJECT_IDS),
+        model: z.enum(PANO_MODEL_IDS),
         label: z.string().min(1),
+        action: actionSchema,
         yaw: angle.yaw,
         // Below the horizon: the distance comes from cameraHeight / tan(-pitch).
         pitch: z.number().min(-89).max(-1),
@@ -564,7 +664,10 @@ export const SCENES: readonly SceneConfig[] = RAW_SCENES;
 export const SCENES_BY_ID: ReadonlyMap<string, SceneConfig> = new Map(
   SCENES.map((scene) => [scene.id, scene]),
 );
-export const START_SCENE_ID = SCENES[0].id;
+export const START_SCENE_ID = "rdc-amphi-tableau";
+if (!SCENES_BY_ID.has(START_SCENE_ID)) {
+  throw new Error(`Scène de départ inconnue : ${START_SCENE_ID}`);
+}
 
 export function getScene(id: string): SceneConfig {
   const scene = SCENES_BY_ID.get(id);

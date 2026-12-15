@@ -7,6 +7,7 @@ import {
   type MeshStandardMaterialParameters,
   type Object3D,
   PlaneGeometry,
+  RepeatWrapping,
   type Texture,
 } from "three";
 import type { GameStateSnapshot } from "@/game/types";
@@ -77,6 +78,31 @@ export class MaterialSet {
   dispose(): void {
     for (const material of this.all) material.dispose();
   }
+}
+
+/** Fine noise used as bump map: leatherette, grained covers. */
+export function grainTexture(repeat = 6): CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const image = ctx.createImageData(size, size);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const v = 110 + Math.random() * 110;
+      image.data[i] = v;
+      image.data[i + 1] = v;
+      image.data[i + 2] = v;
+      image.data[i + 3] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.repeat.set(repeat, repeat);
+  return texture;
 }
 
 /**

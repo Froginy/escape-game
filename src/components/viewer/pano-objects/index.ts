@@ -13,17 +13,23 @@ import {
 import { loadEnvTexture } from "@/components/three/env-texture";
 import type {
   GameStateSnapshot,
-  ObjectId,
+  PanoModelId,
   PlacedObject,
   SceneConfig,
   SceneLight,
 } from "@/game/types";
+import { createCanon } from "./canon";
+import { createCarnet } from "./carnet";
 import { createCoffret } from "./coffret";
+import { createScanner } from "./scanner";
 import type { PanoObject } from "./shared";
 
-/** Objects that can be drawn in a panorama, by inspectable object id. */
-const PANO_OBJECTS: Record<ObjectId, () => PanoObject> = {
+/** Objects that can be drawn in a panorama, by model id. */
+const PANO_OBJECTS: Record<PanoModelId, () => PanoObject> = {
   coffret: createCoffret,
+  "appareil-photo": createCanon,
+  scanner: createScanner,
+  carnet: createCarnet,
 };
 
 /** userData key marking meshes PSV should report enter/leave/click for. */
@@ -288,7 +294,7 @@ export function createPlacedObjects(
       clear();
       const current = generation;
       for (const config of scene.placedObjects ?? []) {
-        const object = PANO_OBJECTS[config.objectId]();
+        const object = PANO_OBJECTS[config.model]();
         place(object.root, config, viewer);
         const rig = createRig(
           config,

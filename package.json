@@ -10,7 +10,8 @@
     "format": "biome format --write",
     "typecheck": "tsc --noEmit",
     "optimize:panos": "bun scripts/optimize-panos.ts",
-    "optimize:models": "bun scripts/optimize-models.ts"
+    "optimize:models": "bun scripts/optimize-models.ts",
+    "optimize:photos": "bun scripts/optimize-photos.ts"
   },
   "dependencies": {
     "@photo-sphere-viewer/core": "^5.15.1",

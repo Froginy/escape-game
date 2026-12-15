@@ -202,3 +202,45 @@ body {
     backdrop-filter: blur(0);
   }
 }
+
+/* Clues (components/ui, components/devices) */
+@keyframes clue-zoom {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+
+@keyframes notebook-open {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+
+@keyframes scan-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes scan-bar {
+  from {
+    top: -3%;
+  }
+  to {
+    top: 100%;
+  }
+}
+
+@keyframes mark-in {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(1.8);
+  }
+}

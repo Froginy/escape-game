@@ -129,5 +129,10 @@
       "mobile": "/scenes/rdc-studio-entree-mobile.d96276ab.webp"
     }
   },
-  "models": {}
+  "models": {},
+  "photos": {
+    "appareil-arriere": "/photos/appareil-arriere.08b2f0b9.webp",
+    "copie-interro": "/photos/copie-interro.19e63903.webp",
+    "indice-batteries": "/photos/indice-batteries.34765c9e.webp"
+  }
 }

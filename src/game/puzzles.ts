@@ -20,4 +20,10 @@ export const PUZZLES: Record<PuzzleId, PuzzleConfig> = {
     prompt: "Faites tourner les quatre molettes.",
     input: { kind: "padlock", wheels: 4 },
   },
+  // Answered with the camera of the studio (components/devices/CameraView).
+  ouverture: {
+    title: "Appareil photo",
+    prompt: "Réglez l'ouverture, puis déclenchez.",
+    input: { kind: "text" },
+  },
 };

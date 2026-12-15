@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { evaluate } from "./conditions";
 import { getScene, START_SCENE_ID } from "./scenes";
 import type {
+  ClueId,
+  DeviceId,
   Flag,
   ItemId,
   MinigameId,
@@ -20,6 +22,12 @@ type GameState = {
   puzzle: PuzzleId | null;
   minigame: MinigameId | null;
   message: string | null;
+  /** Digits found so far, by clue (given by the server). */
+  clues: Partial<Record<ClueId, string>>;
+  /** Clue whose close-up is shown */
+  clue: ClueId | null;
+  device: DeviceId | null;
+  notebookOpen: boolean;
 
   setScene: (sceneId: string) => void;
   setFlag: (flag: Flag) => void;
@@ -35,6 +43,13 @@ type GameState = {
   closeMinigame: () => void;
   showMessage: (text: string) => void;
   dismissMessage: () => void;
+  addClue: (clue: ClueId, digit: string) => void;
+  openClue: (clue: ClueId) => void;
+  closeClue: () => void;
+  openDevice: (device: DeviceId) => void;
+  closeDevice: () => void;
+  openNotebook: () => void;
+  closeNotebook: () => void;
 };
 
 export const useGameStore = create<GameState>()((set) => ({
@@ -78,6 +93,18 @@ export const useGameStore = create<GameState>()((set) => ({
   closeMinigame: () => set({ minigame: null }),
   showMessage: (text) => set({ message: text }),
   dismissMessage: () => set({ message: null }),
+  clues: {},
+  clue: null,
+  device: null,
+  notebookOpen: false,
+  addClue: (clue, digit) =>
+    set((s) => ({ clues: { ...s.clues, [clue]: digit } })),
+  openClue: (clue) => set({ clue }),
+  closeClue: () => set({ clue: null }),
+  openDevice: (device) => set({ device }),
+  closeDevice: () => set({ device: null }),
+  openNotebook: () => set({ notebookOpen: true }),
+  closeNotebook: () => set({ notebookOpen: false }),
 }));
 
 type Snapshot = Pick<GameState, "flags" | "inventory" | "pickedUp">;

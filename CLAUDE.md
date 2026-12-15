@@ -32,27 +32,41 @@ src/components/three/            code three.js partagé : env-texture (éclairag
 src/components/inspect/          InspectView (Canvas R3F), Padlock (cadenas 3D des énigmes) + models/ (registre id → composant)
 src/components/robot/            mini-jeu « Mission Robot » (RobotGame, niveaux dans levels.ts, simulate.ts = rejeu pur, aussi côté serveur)
 src/components/mac/              MacBook 3D (three.js en code) qui décolle de la photo, démarre, bureau HTML (apps, notes)
-src/app/actions/claim-reward.ts  server action : rejoue les programmes du robot → code de fin (MINIGAME_REWARDS)
-src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton
+src/app/actions/claim-reward.ts  server action : rejoue les programmes du robot → chiffre d'indice « robot »
+src/app/actions/reveal-clue.ts   server action : chiffre d'un indice vu (tableau, copie scannée)
+src/app/actions/focus-profile.ts server action : flou de l'appareil du studio pour chaque ouverture
+src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton, Notebook (carnet), ClueView
+src/components/devices/          vues plein écran d'appareils : CameraView (ouverture), ScannerView, sons synthétisés
 public/ui/                       icônes SVG exportées de Figma (thème « Serre Botanique », tokens dans globals.css)
 src/game/types.ts                vocabulaire : FLAGS, ITEM_IDS, OBJECT_IDS, PUZZLE_IDS, Condition…
 src/game/scenes.ts               graphe des scènes, validé par zod au chargement
 src/game/objects.ts              objets inspectables (vues caméra, distances)
 src/game/puzzles.ts / items.ts   partie publique des énigmes / catalogue d'objets
+src/game/clues.ts                indices du carnet (titre, lieu, photo, note ; jamais le chiffre)
 src/game/store.ts                store zustand + resolvePanorama / visibleMarkers
 src/game/actions.ts              exécution des actions de marqueur
 src/game/assets.ts               URLs d'assets (manifeste, CDN, choix mobile/desktop)
 src/game/assets-manifest.json    GÉNÉRÉ par les scripts : id logique → fichier hashé
-src/server/answers.ts            réponses + flags débloqués ('server-only')
-scripts/                         optimize-panos, optimize-models
+src/server/answers.ts            réponses + flags débloqués ('server-only', réponses dans PUZZLE_ANSWERS)
+src/server/clues.ts              chiffres des indices (CLUE_DIGITS), env-json.ts = lecture JSON d'env validée
+scripts/                         optimize-panos, optimize-models, optimize-photos (photos de détail, recadrages)
 assets-src/                      sources brutes, ignorées par git (sauf README)
 photo/                           photos 360 originales déposées à la main, ignorées par git
 ```
 
-## État actuel : visite de l'IUT, sans énigmes
+## État actuel : l'énigme du coffre, en cours
 
 Les scènes sont les vraies photos de l'IUT (`rdc-*` rez-de-chaussée, `e1-*` 1er étage),
-reliées pour se déplacer ; une seule activité pour l'instant (salle 102, ci-dessous). Le coffret (inspection
+reliées pour se déplacer. La partie démarre dans l'amphi, devant le tableau
+(`START_SCENE_ID`). Six chiffres ouvrent un coffre (bureau de Fatima, pas encore fait) ;
+chaque indice en donne un, noté dans le **carnet de route** (ramassé sur le bureau de
+l'amphi, ouvert par le bouton Indice). Le chiffre vient toujours du serveur
+(`revealClue`, `checkAnswer` → `clue`, `claimReward`), jamais du code client. Faits :
+batteries (tableau de la salle 105), robot (salle 102), ouverture (Canon 3D du studio :
+le flou de l'écran suit la molette, profil donné par `focusProfile`, et le
+déclenchement valide l'ouverture via `PUZZLE_ANSWERS`), interro
+(copie ramassée en salle 003, scannée en salle de pause). Lieux verrouillés et badge :
+à la fin. Le coffret (inspection
 et version posée dans un pano), la clé et le cadenas `cadenas-b` (code `1234`) restent
 dans le code comme modèles, sans scène qui les utilise (README, « Contenu actuel »).
 
@@ -71,11 +85,11 @@ Le champ `screen` d'un marqueur plaque une image sur un écran de la photo (4 co
 ## Repo public : attention aux réponses
 
 Le repo GitHub est **public**. `server-only` garde les réponses hors du bundle client,
-mais `src/server/answers.ts` reste lisible par tout le monde sur GitHub. Avant
-d'ajouter de vraies énigmes, sortir les réponses du code versionné (ex. variable
-d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, comme
-`MINIGAME_REWARDS` pour les codes des mini-jeux, `src/server/rewards.ts`, avec un
-`.env.local` non commité en dev). Ne jamais committer de vraie réponse.
+mais le code serveur reste lisible sur GitHub : les vraies réponses et chiffres sont
+dans des variables d'environnement JSON (Vercel, `.env.local` non commité en dev) :
+`PUZZLE_ANSWERS` (réponses acceptées par énigme, `answers.ts`) et `CLUE_DIGITS`
+(chiffre de chaque indice, `clues.ts`). `.env.example` n'a que des valeurs factices.
+Ne jamais committer de vraie réponse, ni le code final du coffre.
 
 ## Conventions
 
@@ -129,7 +143,8 @@ d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, comme
 2. Ajouter une entrée dans `RAW_SCENES` (`src/game/scenes.ts`) avec `panorama: "<id>"`.
 3. Si l'orientation ne correspond pas aux vues voisines, régler `sphereCorrection.pan`
    (degrés) **avant** de placer liens et marqueurs (ils sont en coordonnées viewer).
-4. Ouvrir `/play?edit=1` (dev), cliquer aux endroits voulus : le panneau donne
+4. Ouvrir `/play?edit=1` (dev ; `&scene=<id>&yaw=…&pitch=…` pour démarrer directement
+   dans la scène), cliquer aux endroits voulus : le panneau donne
    `{ yaw, pitch }` (copié automatiquement) et des snippets lien / marqueur à coller.
 5. Ajouter les liens dans les deux sens (`links: [{ to, yaw, pitch }]`), pointés sur la porte /
    le couloir. Le passage est un fondu sans rotation ; à l'arrivée on regarde à l'opposé du

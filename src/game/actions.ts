@@ -19,10 +19,29 @@ export function runMarkerAction(action: MarkerAction): void {
       break;
     case "pickup":
       store.pickUp(action.itemId);
-      store.showMessage(`Vous avez trouvé : ${ITEMS[action.itemId].name}`);
+      store.showMessage(
+        ITEMS[action.itemId].found ??
+          `Vous avez trouvé : ${ITEMS[action.itemId].name}`,
+      );
       break;
     case "message":
       store.showMessage(action.text);
+      break;
+    case "clue":
+      store.openClue(action.clueId);
+      break;
+    case "device":
+      if (
+        action.deviceId === "scanner" &&
+        !store.inventory.includes("copie-interro")
+      ) {
+        store.showMessage(
+          "Un scanner, allumé. Encore faudrait-il avoir quelque chose à scanner.",
+        );
+        break;
+      }
+      primeAudio(); // in the click: the device's sounds play a bit later
+      store.openDevice(action.deviceId);
       break;
   }
 }
