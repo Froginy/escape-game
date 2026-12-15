@@ -103,7 +103,7 @@ export default function EditModeOverlay({ viewer }: { viewer: Viewer }) {
   };
 
   return (
-    <div className="pointer-events-auto absolute left-3 top-14 z-10 w-80 rounded-lg bg-black/80 p-3 font-mono text-xs text-white shadow-lg">
+    <div className="pointer-events-auto absolute left-3 top-36 z-10 w-80 rounded-lg bg-black/80 p-3 font-mono text-xs text-white shadow-lg">
       <div className="mb-2 flex items-center justify-between">
         <span className="font-bold text-amber-300">MODE ÉDITION</span>
         <span className="text-white/60">{sceneId}</span>

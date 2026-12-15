@@ -13,11 +13,11 @@ export function Inventory() {
   return (
     <section
       aria-label="Inventaire"
-      className="panel fixed bottom-12 left-1/2 z-30 flex -translate-x-1/2 flex-col gap-2.5 p-3.5 sm:bottom-6"
+      className="panel-glass fixed bottom-12 left-1/2 z-30 flex -translate-x-1/2 flex-col gap-2.5 p-3.5 sm:bottom-6"
     >
       <p
         aria-hidden="true"
-        className="font-display text-[13px] leading-none font-bold tracking-[0.15em] text-leaf"
+        className="font-display text-[13px] leading-none font-bold tracking-[0.15em] text-cream"
       >
         INVENTAIRE
       </p>
@@ -30,7 +30,7 @@ export function Inventory() {
               // biome-ignore lint/suspicious/noArrayIndexKey: fixed slot positions
               key={index}
               title={item?.name}
-              className={`flex size-[52px] items-center justify-center rounded-lg bg-night ${
+              className={`flex size-[52px] items-center justify-center rounded-lg bg-night/60 ${
                 item ? "border-2 border-gold" : "border border-gold/35"
               }`}
             >
