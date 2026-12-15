@@ -4,11 +4,11 @@
 @theme inline {
   --color-night: #0c211a;
   --color-panel: #143428;
+  --color-glass: rgb(20 52 40 / 0.72);
   --color-moss: #1f4a3a;
   --color-gold: #cfae68;
   --color-cream: #ede6cf;
   --color-sage: #7e9a88;
-  --color-leaf: #7fb58a;
   --font-sans: var(--font-lora);
   --font-display: var(--font-cormorant);
 }
@@ -28,6 +28,14 @@ body {
   border: 2px solid var(--color-gold);
   border-radius: 20px;
   background: var(--color-panel);
+}
+
+/* See-through panel, for what stays on screen over the 360 view. */
+@utility panel-glass {
+  border: 2px solid var(--color-gold);
+  border-radius: 20px;
+  background: var(--color-glass);
+  backdrop-filter: blur(4px);
 }
 
 @utility bg-greenhouse {
@@ -77,9 +85,10 @@ body {
   }
 }
 
-/* Lift the arrows above the inventory. */
+/* Lift the arrows above the inventory. PSV's black shadow would show through them. */
 .psv-container .psv-virtual-tour-arrows {
   bottom: 8rem;
+  filter: none;
 }
 
 .tour-arrow {
@@ -88,7 +97,7 @@ body {
   justify-content: center;
   border: 3px solid var(--color-gold);
   border-radius: 30px;
-  background: var(--color-panel);
+  background: var(--color-glass);
 }
 
 .tour-arrow img {
@@ -108,7 +117,18 @@ body {
   background: none;
 }
 
-.psv-container .psv-button,
+/* The light halo keeps the green readable over dark parts of the photo. */
+.psv-container .psv-button {
+  color: var(--color-panel);
+  filter: drop-shadow(0 0 1px var(--color-cream))
+    drop-shadow(0 0 2px var(--color-cream));
+}
+
+.psv-container .psv-zoom-range-line,
+.psv-container .psv-zoom-range-handle {
+  background: var(--color-panel);
+}
+
 .psv-container .psv-loader {
   color: var(--color-gold);
 }

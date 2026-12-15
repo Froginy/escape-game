@@ -67,8 +67,8 @@ function toNode(
 }
 
 function toMarkers(scene: SceneConfig, state: Snapshot): MarkerConfig[] {
-  return visibleMarkers(scene, state).map((marker) => {
-    return {
+  return visibleMarkers(scene, state).flatMap((marker) => {
+    const hotspot: MarkerConfig = {
       id: marker.id,
       position: { yaw: deg(marker.yaw), pitch: deg(marker.pitch) },
       html: '<img src="/ui/hotspot.svg" alt="" />',
@@ -76,7 +76,21 @@ function toMarkers(scene: SceneConfig, state: Snapshot): MarkerConfig[] {
       size: { width: 72, height: 72 },
       anchor: "center center",
       tooltip: marker.label,
+      data: marker.id,
     };
+    if (!marker.screen) return hotspot;
+    const [a, b, c, d] = marker.screen.corners.map(({ yaw, pitch }) => ({
+      yaw: deg(yaw),
+      pitch: deg(pitch),
+    }));
+    const screen: MarkerConfig = {
+      id: `${marker.id}-screen`,
+      imageLayer: marker.screen.image,
+      position: [a, b, c, d],
+      tooltip: marker.label,
+      data: marker.id,
+    };
+    return [screen, hotspot];
   });
 }
 
@@ -173,7 +187,7 @@ function createViewer(container: HTMLElement): {
   markers.addEventListener("select-marker", ({ marker }) => {
     const node = tour.getCurrentNode();
     if (!node) return;
-    const config = getScene(node.id).markers.find((m) => m.id === marker.id);
+    const config = getScene(node.id).markers.find((m) => m.id === marker.data);
     if (config) runMarkerAction(config.action);
   });
 
@@ -253,7 +267,7 @@ export default function PanoramaViewer() {
 
   return (
     <>
-      <div ref={containerRef} className="absolute inset-0" />
+      <div ref={containerRef} className="absolute inset-0 isolate" />
       {editMode && viewer && <EditModeOverlay key={sceneId} viewer={viewer} />}
     </>
   );

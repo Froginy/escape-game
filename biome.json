@@ -16,7 +16,8 @@
   },
   "css": {
     "parser": {
-      "tailwindDirectives": true
+      "tailwindDirectives": true,
+      "cssModules": true
     }
   },
   "linter": {
@@ -38,7 +39,7 @@
   },
   "overrides": [
     {
-      "includes": ["src/components/inspect/**"],
+      "includes": ["src/components/inspect/**", "src/components/robot/**"],
       "linter": {
         "rules": {
           "a11y": {

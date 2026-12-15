@@ -40,7 +40,7 @@ export function Hud() {
 
   return (
     <>
-      <p className="pointer-events-none fixed left-4 top-4 z-10 max-w-24 font-display text-lg font-semibold sm:max-w-none">
+      <p className="panel-glass pointer-events-none fixed left-4 top-[92px] z-10 px-4 py-1.5 font-display text-lg font-semibold sm:left-12 sm:top-10 sm:px-6 sm:py-3.5 sm:text-2xl">
         {getScene(sceneId).name}
       </p>
       <div className="pointer-events-none fixed inset-x-0 top-4 z-10 flex justify-center sm:top-10">

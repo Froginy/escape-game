@@ -19,6 +19,9 @@ export type ObjectId = (typeof OBJECT_IDS)[number];
 export const PUZZLE_IDS = ["cadenas-b"] as const;
 export type PuzzleId = (typeof PUZZLE_IDS)[number];
 
+export const MINIGAME_IDS = ["robot"] as const;
+export type MinigameId = (typeof MINIGAME_IDS)[number];
+
 /** Angles in config files are in degrees (what edit mode prints). */
 export type Angle = { yaw: number; pitch: number };
 
@@ -32,6 +35,7 @@ export type Condition =
 export type MarkerAction =
   | { type: "inspect"; objectId: ObjectId }
   | { type: "puzzle"; puzzleId: PuzzleId }
+  | { type: "minigame"; minigameId: MinigameId }
   /** Adds the item to the inventory; the marker hides itself once picked up. */
   | { type: "pickup"; itemId: ItemId }
   | { type: "message"; text: string };
@@ -42,6 +46,12 @@ export type SceneMarker = Angle & {
   /** Visual style of the hotspot */
   icon?: "inspect" | "puzzle" | "pickup" | "info";
   visibleWhen?: Condition;
+  /** Image laid over a screen of the photo; clicking it runs the action too. */
+  screen?: {
+    image: string;
+    /** Top left, top right, bottom right, bottom left */
+    corners: [Angle, Angle, Angle, Angle];
+  };
   action: MarkerAction;
 };
 
