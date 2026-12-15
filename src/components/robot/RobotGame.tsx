@@ -6,12 +6,12 @@ import s from "./game.module.css";
 import {
   type Block,
   type Dir,
-  FINAL_SECRET,
   HINTS,
   LEVELS,
   type Level,
   TIME_LIMIT,
 } from "./levels";
+import type { Program } from "./simulate";
 
 const DELTA: Record<Dir, [number, number]> = {
   U: [-1, 0],
@@ -133,8 +133,17 @@ const pressable = (action: () => void) => ({
 });
 
 /* ---------------- jeu ---------------- */
-export default function RobotGame() {
+/**
+ * `onWin` receives the winning program of each level: the host checks them on
+ * the server before showing the code (no secret in the client).
+ */
+export default function RobotGame({
+  onWin,
+}: {
+  onWin?: (programs: Program[]) => void;
+}) {
   const [levelIdx, setLevelIdx] = useState(0);
+  const solved = useRef<Program[]>([]);
   const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
   const [hintsLeft, setHintsLeft] = useState(HINTS);
   const [hintSlot, setHintSlot] = useState<HTMLDivElement | null>(null);
@@ -150,6 +159,7 @@ export default function RobotGame() {
   }, [done]);
 
   function restart() {
+    solved.current = [];
     setLevelIdx(0);
     setTimeLeft(TIME_LIMIT);
     setHintsLeft(HINTS);
@@ -187,7 +197,11 @@ export default function RobotGame() {
           hintsLeft={hintsLeft}
           hintSlot={hintSlot}
           onHintUsed={() => setHintsLeft((h) => h - 1)}
-          onNext={() => setLevelIdx((i) => i + 1)}
+          onNext={(win) => {
+            solved.current[levelIdx] = win;
+            if (levelIdx === LEVELS.length - 1) onWin?.([...solved.current]);
+            setLevelIdx((i) => i + 1);
+          }}
         />
       )}
     </div>
@@ -207,7 +221,7 @@ function LevelView({
   hintsLeft: number;
   hintSlot: HTMLDivElement | null;
   onHintUsed: () => void;
-  onNext: () => void;
+  onNext: (win: Program) => void;
 }) {
   const size = level.grid.length;
   const start = useMemo(() => find(level, "R"), [level]);
@@ -658,7 +672,11 @@ function LevelView({
 
           <div className={s.controls}>
             {status === "win" ? (
-              <button type="button" className={s.next} onClick={onNext}>
+              <button
+                type="button"
+                className={s.next}
+                onClick={() => onNext({ program, bodies })}
+              >
                 {index + 1 < LEVELS.length ? "Étape suivante" : "Terminer"} →
               </button>
             ) : (
@@ -703,7 +721,6 @@ function Victory({ onRestart }: { onRestart: () => void }) {
           </div>
         ))}
       </div>
-      {FINAL_SECRET && <div className={s.secret}>{FINAL_SECRET}</div>}
       <button type="button" className={s.next} onClick={onRestart}>
         Recommencer
       </button>

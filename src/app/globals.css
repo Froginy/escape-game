@@ -159,3 +159,46 @@ body {
   background: rgb(251 191 36 / 0.35);
   pointer-events: none;
 }
+
+/* Mac desktop (src/components/mac): windows pop open, boot progress bar */
+.mac-window:not([hidden]) {
+  animation: mac-window-open 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+@keyframes mac-window-open {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(18px);
+  }
+}
+
+@keyframes mac-boot-progress {
+  from {
+    transform: scaleX(0.02);
+  }
+  60% {
+    transform: scaleX(0.7);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mac-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mac-screen-off {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mac-dim-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+}

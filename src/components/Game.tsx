@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { useGameStore } from "@/game/store";
-import { RobotWindow } from "./robot/RobotWindow";
 import { CodeModal } from "./ui/CodeModal";
 import { Hud } from "./ui/Hud";
 
@@ -21,8 +21,15 @@ const InspectView = dynamic(() => import("./inspect/InspectView"), {
   ssr: false,
 });
 
+// The laptop of room 102 (3D + its desktop): loaded when first opened.
+const MacWindow = dynamic(() => import("./mac/MacWindow"), { ssr: false });
+
 export default function Game() {
   const inspecting = useGameStore((s) => s.inspecting);
+  const laptopOpen = useGameStore((s) => s.minigame === "robot");
+  // Once opened, the laptop stays mounted (on, with the game's progress).
+  const [laptopMounted, setLaptopMounted] = useState(false);
+  if (laptopOpen && !laptopMounted) setLaptopMounted(true);
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-night">
@@ -30,7 +37,7 @@ export default function Game() {
       <Hud />
       {inspecting && <InspectView objectId={inspecting} />}
       <CodeModal />
-      <RobotWindow />
+      {laptopMounted && <MacWindow open={laptopOpen} />}
     </main>
   );
 }

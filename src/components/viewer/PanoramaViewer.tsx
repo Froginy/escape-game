@@ -23,6 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import { runMarkerAction } from "@/game/actions";
 import { getPanoQuality, type PanoQuality, panoUrl } from "@/game/assets";
 import { getScene, SCENES } from "@/game/scenes";
+import { type ScreenOrigin, setScreenOrigin } from "@/game/screen-origin";
 import { resolvePanorama, useGameStore, visibleMarkers } from "@/game/store";
 import type { SceneConfig } from "@/game/types";
 import { createPlacedObjects } from "./pano-objects";
@@ -188,7 +189,26 @@ function createViewer(container: HTMLElement): {
     const node = tour.getCurrentNode();
     if (!node) return;
     const config = getScene(node.id).markers.find((m) => m.id === marker.data);
-    if (config) runMarkerAction(config.action);
+    if (!config) return;
+    // A screen in the photo: remember where, its window starts from there.
+    const box = instance.container.getBoundingClientRect();
+    const corners = config.screen?.corners.map(({ yaw, pitch }) => {
+      const p = instance.dataHelper.sphericalCoordsToViewerCoords({
+        yaw: deg(yaw),
+        pitch: deg(pitch),
+      });
+      return { x: box.left + p.x, y: box.top + p.y };
+    });
+    setScreenOrigin(
+      corners?.length === 4
+        ? {
+            corners: corners as ScreenOrigin["corners"],
+            vFov: instance.state.vFov,
+            pitch: (instance.getPosition().pitch * 180) / Math.PI,
+          }
+        : null,
+    );
+    runMarkerAction(config.action);
   });
 
   const unsubscribe = useGameStore.subscribe((state, prev) => {

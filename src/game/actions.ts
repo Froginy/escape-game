@@ -1,3 +1,4 @@
+import { primeAudio } from "./audio";
 import { ITEMS } from "./items";
 import { useGameStore } from "./store";
 import type { MarkerAction } from "./types";
@@ -13,6 +14,7 @@ export function runMarkerAction(action: MarkerAction): void {
       store.openPuzzle(action.puzzleId);
       break;
     case "minigame":
+      primeAudio(); // in the click: the laptop's chime plays a bit later
       store.openMinigame(action.minigameId);
       break;
     case "pickup":
