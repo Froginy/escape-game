@@ -1,7 +1,14 @@
 import { create } from "zustand";
 import { evaluate } from "./conditions";
 import { getScene, START_SCENE_ID } from "./scenes";
-import type { Flag, ItemId, ObjectId, PuzzleId, SceneConfig } from "./types";
+import type {
+  Flag,
+  ItemId,
+  MinigameId,
+  ObjectId,
+  PuzzleId,
+  SceneConfig,
+} from "./types";
 
 type GameState = {
   sceneId: string;
@@ -11,6 +18,7 @@ type GameState = {
   pickedUp: ItemId[];
   inspecting: ObjectId | null;
   puzzle: PuzzleId | null;
+  minigame: MinigameId | null;
   message: string | null;
 
   setScene: (sceneId: string) => void;
@@ -23,6 +31,8 @@ type GameState = {
   closeInspect: () => void;
   openPuzzle: (puzzleId: PuzzleId) => void;
   closePuzzle: () => void;
+  openMinigame: (minigame: MinigameId) => void;
+  closeMinigame: () => void;
   showMessage: (text: string) => void;
   dismissMessage: () => void;
 };
@@ -34,6 +44,7 @@ export const useGameStore = create<GameState>()((set) => ({
   pickedUp: [],
   inspecting: null,
   puzzle: null,
+  minigame: null,
   message: null,
 
   setScene: (sceneId) => set({ sceneId }),
@@ -63,6 +74,8 @@ export const useGameStore = create<GameState>()((set) => ({
   closeInspect: () => set({ inspecting: null }),
   openPuzzle: (puzzleId) => set({ puzzle: puzzleId }),
   closePuzzle: () => set({ puzzle: null }),
+  openMinigame: (minigame) => set({ minigame }),
+  closeMinigame: () => set({ minigame: null }),
   showMessage: (text) => set({ message: text }),
   dismissMessage: () => set({ message: null }),
 }));

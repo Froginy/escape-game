@@ -12,6 +12,9 @@ export function runMarkerAction(action: MarkerAction): void {
     case "puzzle":
       store.openPuzzle(action.puzzleId);
       break;
+    case "minigame":
+      store.openMinigame(action.minigameId);
+      break;
     case "pickup":
       store.pickUp(action.itemId);
       store.showMessage(`Vous avez trouvé : ${ITEMS[action.itemId].name}`);

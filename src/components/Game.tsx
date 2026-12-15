@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useGameStore } from "@/game/store";
+import { RobotWindow } from "./robot/RobotWindow";
 import { CodeModal } from "./ui/CodeModal";
 import { Hud } from "./ui/Hud";
 
@@ -29,6 +30,7 @@ export default function Game() {
       <Hud />
       {inspecting && <InspectView objectId={inspecting} />}
       <CodeModal />
+      <RobotWindow />
     </main>
   );
 }

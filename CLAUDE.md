@@ -30,6 +30,7 @@ src/components/viewer/           PanoramaViewer (PSV), EditModeOverlay (?edit=1,
 src/components/viewer/pano-objects/  objets 3D posés dans le panorama (three.js pur, registre id → fabrique)
 src/components/three/            code three.js partagé : env-texture (éclairage depuis le pano), wood (textures bois procédurales)
 src/components/inspect/          InspectView (Canvas R3F), Padlock (cadenas 3D des énigmes) + models/ (registre id → composant)
+src/components/robot/            mini-jeu « Mission Robot » (RobotGame, niveaux dans levels.ts) et sa fenêtre RobotWindow
 src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton
 public/ui/                       icônes SVG exportées de Figma (thème « Serre Botanique », tokens dans globals.css)
 src/game/types.ts                vocabulaire : FLAGS, ITEM_IDS, OBJECT_IDS, PUZZLE_IDS, Condition…
@@ -49,12 +50,15 @@ photo/                           photos 360 originales déposées à la main, ig
 ## État actuel : visite de l'IUT, sans énigmes
 
 Les scènes sont les vraies photos de l'IUT (`rdc-*` rez-de-chaussée, `e1-*` 1er étage),
-reliées pour se déplacer ; aucune énigme ni indice pour l'instant. Le coffret (inspection
+reliées pour se déplacer ; une seule activité pour l'instant (salle 102, ci-dessous). Le coffret (inspection
 et version posée dans un pano), la clé et le cadenas `cadenas-b` (code `1234`) restent
 dans le code comme modèles, sans scène qui les utilise (README, « Contenu actuel »).
 
 **Jamais de personne sur une photo utilisée** (repo public, jeu en ligne) : écarter la
 prise et signaler qu'il manque ce point de vue.
+
+Salle 102 : le PC portable ouvre le mini-jeu « Mission Robot » (`action: { type: "minigame" }`).
+Le champ `screen` d'un marqueur plaque une image sur un écran de la photo (4 coins en degrés).
 
 ## Repo public : attention aux réponses
 

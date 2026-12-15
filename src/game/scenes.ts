@@ -4,6 +4,7 @@ import {
   type Condition,
   FLAGS,
   ITEM_IDS,
+  MINIGAME_IDS,
   OBJECT_IDS,
   PUZZLE_IDS,
   type SceneConfig,
@@ -233,7 +234,26 @@ const RAW_SCENES: SceneConfig[] = [
     name: "Salle 102",
     panorama: "e1-salle-102",
     links: [{ to: "e1-palier-escalier", yaw: -22, pitch: -15 }],
-    markers: [],
+    markers: [
+      {
+        id: "pc-portable",
+        // On the keyboard, so the preview on the screen stays visible.
+        yaw: -151.88,
+        pitch: -29.8,
+        label: "Utiliser l'ordinateur",
+        icon: "inspect",
+        screen: {
+          image: "/ui/robot-preview.webp",
+          corners: [
+            { yaw: -156.88, pitch: -21.8 },
+            { yaw: -147.7, pitch: -21.55 },
+            { yaw: -147.36, pitch: -27.13 },
+            { yaw: -156.9, pitch: -27.38 },
+          ],
+        },
+        action: { type: "minigame", minigameId: "robot" },
+      },
+    ],
   },
   {
     id: "e1-porte-105",
@@ -274,6 +294,10 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
 const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("inspect"), objectId: z.enum(OBJECT_IDS) }),
   z.strictObject({ type: z.literal("puzzle"), puzzleId: z.enum(PUZZLE_IDS) }),
+  z.strictObject({
+    type: z.literal("minigame"),
+    minigameId: z.enum(MINIGAME_IDS),
+  }),
   z.strictObject({ type: z.literal("pickup"), itemId: z.enum(ITEM_IDS) }),
   z.strictObject({ type: z.literal("message"), text: z.string().min(1) }),
 ]);
@@ -342,6 +366,12 @@ const sceneSchema = z.strictObject({
       label: z.string().min(1),
       icon: z.enum(["inspect", "puzzle", "pickup", "info"]).optional(),
       visibleWhen: conditionSchema.optional(),
+      screen: z
+        .strictObject({
+          image: z.string().min(1),
+          corners: z.array(z.strictObject(angle)).length(4),
+        })
+        .optional(),
       action: actionSchema,
       ...angle,
     }),
