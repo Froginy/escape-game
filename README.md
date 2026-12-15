@@ -20,12 +20,14 @@ Le jeu démarre dans le hall de l'IUT : les panoramas sont déjà dans `public/s
 
 ## Contenu actuel : la visite de l'IUT
 
-Pour l'instant, on peut seulement **se déplacer** dans l'IUT (23 points de vue, photos
-Insta360) : rez-de-chaussée (`rdc-*` : hall, salle 003, couloir du studio et studio,
-porte vitrée, secrétariat, bureaux, salle de pause, couloir multimédia, escalier) et
-1er étage (`e1-*` : palier, salles 102 et 105). Le graphe est dans `src/game/scenes.ts`.
-Le couloir du 1er étage n'a pas encore de photo (la seule prise montrait une personne) :
-le palier mène directement aux salles 102 et 105.
+On peut **se déplacer** dans l'IUT (27 points de vue, photos Insta360) : rez-de-chaussée
+(`rdc-*` : hall, salle 003, couloir du studio et studio, porte vitrée, secrétariat,
+bureaux, salle de pause, couloir multimédia, couloir de l'escalier) et 1er étage (`e1-*`).
+Deux escaliers : le grand escalier part du hall (porte « Accès étage ») vers son palier,
+puis l'entrée des toilettes, d'où partent les toilettes et le couloir des salles 102 et 105 ;
+après la 105, ce couloir mène à son fond, où arrive l'escalier du couloir de l'escalier.
+Le couloir qui part de l'entrée des toilettes à l'opposé n'est pas photographié.
+Le graphe est dans `src/game/scenes.ts`.
 
 **Pas de personne sur les photos** : le repo est public et le jeu sera en ligne.
 Une photo où quelqu'un apparaît (même les mains du photographe) n'est pas utilisée.
@@ -98,13 +100,19 @@ est repéré, puis, du meilleur au plus simple :
 1. **Carrelage régénéré** (`scripts/lib/tiles.ts`) : le quadrillage est mesuré sur le sol
    visible (orientation, taille des carreaux, position des joints, teintes), et chaque
    carreau caché sous le trépied et ses ombres est redessiné avec la texture d'un vrai
-   carreau propre de la bonne teinte, posé sur la grille : les joints se prolongent.
+   carreau propre de la bonne teinte, posé sur la grille : les joints se prolongent. Sous
+   la caméra, la couture des deux objectifs décale un peu les joints : la grille est
+   mesurée localement autour du trou et se déforme pour les rejoindre. Un carreau de
+   référence dont un coin touche un objet (pied de WC, montant de porte) est lu en miroir
+   ou remplacé par un autre à cet endroit.
 2. **Copie de sol voisin**, choisie pour que les joints continuent, si le sol n'est pas un
    carrelage régulier (tapis…).
 3. **Flou du sol alentour** si toute copie ramènerait un objet (sous un bureau…). Au tournage : garder un trépied fin et
 sombre, sur un sol dégagé, donne le meilleur résultat. Si le résultat d'une photo ne va
 pas, la forcer dans `NADIR_OVERRIDES` (`scripts/optimize-panos.ts`) puis la reconvertir
-seule : `bun run optimize:panos <id>`.
+seule : `bun run optimize:panos <id>`. `"tiles-neighbors"` sert au trépied posé sur un
+seuil (rangée de carreaux plus sombre entre deux montants de porte) : seuls les carreaux
+sous le trépied sont refaits, copiés des voisins de même teinte.
 
 ### Modèles 3D (Blender)
 

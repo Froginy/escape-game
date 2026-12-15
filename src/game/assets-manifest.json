@@ -1,5 +1,13 @@
 {
   "panos": {
+    "e1-entree-toilettes": {
+      "desktop": "/scenes/e1-entree-toilettes.f76aefb3.webp",
+      "mobile": "/scenes/e1-entree-toilettes-mobile.5c3c4929.webp"
+    },
+    "e1-fond-couloir": {
+      "desktop": "/scenes/e1-fond-couloir.6315dfd1.webp",
+      "mobile": "/scenes/e1-fond-couloir-mobile.a083900e.webp"
+    },
     "e1-palier-escalier": {
       "desktop": "/scenes/e1-palier-escalier.a8f27337.webp",
       "mobile": "/scenes/e1-palier-escalier-mobile.23cee5f2.webp"
@@ -16,9 +24,17 @@
       "desktop": "/scenes/e1-salle-105.bd65607c.webp",
       "mobile": "/scenes/e1-salle-105-mobile.cec819fc.webp"
     },
+    "e1-toilettes": {
+      "desktop": "/scenes/e1-toilettes.945f34f3.webp",
+      "mobile": "/scenes/e1-toilettes-mobile.6a950812.webp"
+    },
+    "e1-toilettes-cabine": {
+      "desktop": "/scenes/e1-toilettes-cabine.90a0952d.webp",
+      "mobile": "/scenes/e1-toilettes-cabine-mobile.34915e51.webp"
+    },
     "rdc-acces-secretariat": {
-      "desktop": "/scenes/rdc-acces-secretariat.d643684a.webp",
-      "mobile": "/scenes/rdc-acces-secretariat-mobile.af391fe8.webp"
+      "desktop": "/scenes/rdc-acces-secretariat.0db0be45.webp",
+      "mobile": "/scenes/rdc-acces-secretariat-mobile.b5ade0b3.webp"
     },
     "rdc-bureau": {
       "desktop": "/scenes/rdc-bureau.02452796.webp",
@@ -33,36 +49,36 @@
       "mobile": "/scenes/rdc-casiers-mobile.d570ec77.webp"
     },
     "rdc-couloir-entree": {
-      "desktop": "/scenes/rdc-couloir-entree.b9a10120.webp",
-      "mobile": "/scenes/rdc-couloir-entree-mobile.99e3ae7b.webp"
+      "desktop": "/scenes/rdc-couloir-entree.0da0adff.webp",
+      "mobile": "/scenes/rdc-couloir-entree-mobile.2ce9188a.webp"
     },
     "rdc-couloir-escalier": {
-      "desktop": "/scenes/rdc-couloir-escalier.a1756170.webp",
-      "mobile": "/scenes/rdc-couloir-escalier-mobile.bcffa0a7.webp"
+      "desktop": "/scenes/rdc-couloir-escalier.2ec59458.webp",
+      "mobile": "/scenes/rdc-couloir-escalier-mobile.a41554ea.webp"
     },
     "rdc-couloir-multimedia": {
-      "desktop": "/scenes/rdc-couloir-multimedia.0daa5eaa.webp",
-      "mobile": "/scenes/rdc-couloir-multimedia-mobile.b110936f.webp"
+      "desktop": "/scenes/rdc-couloir-multimedia.708c4849.webp",
+      "mobile": "/scenes/rdc-couloir-multimedia-mobile.33d468e6.webp"
     },
     "rdc-couloir-secretariat": {
-      "desktop": "/scenes/rdc-couloir-secretariat.3d06ff88.webp",
-      "mobile": "/scenes/rdc-couloir-secretariat-mobile.d7208367.webp"
+      "desktop": "/scenes/rdc-couloir-secretariat.d35254b2.webp",
+      "mobile": "/scenes/rdc-couloir-secretariat-mobile.d0344074.webp"
     },
     "rdc-couloir-studio": {
-      "desktop": "/scenes/rdc-couloir-studio.ec13c1ff.webp",
-      "mobile": "/scenes/rdc-couloir-studio-mobile.39c63a46.webp"
+      "desktop": "/scenes/rdc-couloir-studio.47bd6c18.webp",
+      "mobile": "/scenes/rdc-couloir-studio-mobile.6b6f8a87.webp"
     },
     "rdc-hall": {
       "desktop": "/scenes/rdc-hall.48fee9e5.webp",
       "mobile": "/scenes/rdc-hall-mobile.7e63a5a8.webp"
     },
     "rdc-hall-salle-003": {
-      "desktop": "/scenes/rdc-hall-salle-003.03bae42f.webp",
-      "mobile": "/scenes/rdc-hall-salle-003-mobile.af3f3695.webp"
+      "desktop": "/scenes/rdc-hall-salle-003.0e69922e.webp",
+      "mobile": "/scenes/rdc-hall-salle-003-mobile.6d37923e.webp"
     },
     "rdc-hall-toilettes": {
-      "desktop": "/scenes/rdc-hall-toilettes.a27ef335.webp",
-      "mobile": "/scenes/rdc-hall-toilettes-mobile.85c5a042.webp"
+      "desktop": "/scenes/rdc-hall-toilettes.88dd576a.webp",
+      "mobile": "/scenes/rdc-hall-toilettes-mobile.f03ca05d.webp"
     },
     "rdc-porte-salle-pause": {
       "desktop": "/scenes/rdc-porte-salle-pause.9c36e40c.webp",
@@ -73,24 +89,24 @@
       "mobile": "/scenes/rdc-porte-vitree-mobile.02cac3b6.webp"
     },
     "rdc-portes-coupe-feu": {
-      "desktop": "/scenes/rdc-portes-coupe-feu.80b0367e.webp",
-      "mobile": "/scenes/rdc-portes-coupe-feu-mobile.9b993777.webp"
+      "desktop": "/scenes/rdc-portes-coupe-feu.ad7d5843.webp",
+      "mobile": "/scenes/rdc-portes-coupe-feu-mobile.94b59816.webp"
     },
     "rdc-salle-003": {
       "desktop": "/scenes/rdc-salle-003.2b02d52c.webp",
       "mobile": "/scenes/rdc-salle-003-mobile.18ce4473.webp"
     },
     "rdc-salle-pause": {
-      "desktop": "/scenes/rdc-salle-pause.cdd93914.webp",
-      "mobile": "/scenes/rdc-salle-pause-mobile.4d043256.webp"
+      "desktop": "/scenes/rdc-salle-pause.f085de1b.webp",
+      "mobile": "/scenes/rdc-salle-pause-mobile.1d2dd94b.webp"
     },
     "rdc-studio": {
-      "desktop": "/scenes/rdc-studio.266bab9a.webp",
-      "mobile": "/scenes/rdc-studio-mobile.a3f53243.webp"
+      "desktop": "/scenes/rdc-studio.58c43f66.webp",
+      "mobile": "/scenes/rdc-studio-mobile.dc742c28.webp"
     },
     "rdc-studio-entree": {
-      "desktop": "/scenes/rdc-studio-entree.0d236e40.webp",
-      "mobile": "/scenes/rdc-studio-entree-mobile.68d1e74b.webp"
+      "desktop": "/scenes/rdc-studio-entree.b52470ef.webp",
+      "mobile": "/scenes/rdc-studio-entree-mobile.d96276ab.webp"
     }
   },
   "models": {}

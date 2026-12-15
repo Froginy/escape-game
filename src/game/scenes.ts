@@ -33,6 +33,13 @@ const RAW_SCENES: SceneConfig[] = [
       { to: "rdc-hall-salle-003", yaw: 5, pitch: -15 },
       { to: "rdc-acces-secretariat", yaw: 96, pitch: -15 },
       { to: "rdc-hall-toilettes", yaw: 175, pitch: -15 },
+      // "Accès étage" door: the main staircase. Arrive facing the landing doors.
+      {
+        to: "e1-palier-escalier",
+        yaw: 50.5, // halfway: arrows < 45° apart overlap
+        pitch: -15,
+        arrival: { yaw: 0, pitch: 0 },
+      },
     ],
     markers: [],
   },
@@ -80,12 +87,13 @@ const RAW_SCENES: SceneConfig[] = [
     panorama: "rdc-couloir-escalier",
     links: [
       { to: "rdc-couloir-multimedia", yaw: 165, pitch: -15 },
-      // The flight turns: arrive facing the landing doors, not the wall.
+      // The stairs behind the door lead to the end of the 1st floor corridor:
+      // arrive looking down the corridor, not at the wall.
       {
-        to: "e1-palier-escalier",
+        to: "e1-fond-couloir",
         yaw: -51,
         pitch: -15,
-        arrival: { yaw: 0, pitch: 0 },
+        arrival: { yaw: -87, pitch: 0 },
       },
     ],
     markers: [],
@@ -218,14 +226,11 @@ const RAW_SCENES: SceneConfig[] = [
   /* ---------- First floor ---------- */
   {
     id: "e1-palier-escalier",
-    name: "Palier, 1er étage",
+    name: "Palier du grand escalier",
     panorama: "e1-palier-escalier",
     links: [
-      { to: "rdc-couloir-escalier", yaw: -125, pitch: -30 },
-      // Both rooms are down the corridor behind the doors (no photo of the
-      // corridor itself yet): one arrow each, slightly apart.
-      { to: "e1-salle-102", yaw: -30, pitch: -15 },
-      { to: "e1-porte-105", yaw: 30, pitch: -15 },
+      { to: "rdc-hall", yaw: -125, pitch: -30 },
+      { to: "e1-entree-toilettes", yaw: 0, pitch: -15 },
     ],
     markers: [],
   },
@@ -233,7 +238,7 @@ const RAW_SCENES: SceneConfig[] = [
     id: "e1-salle-102",
     name: "Salle 102",
     panorama: "e1-salle-102",
-    links: [{ to: "e1-palier-escalier", yaw: -22, pitch: -15 }],
+    links: [{ to: "e1-entree-toilettes", yaw: -22, pitch: -15 }],
     markers: [
       {
         id: "pc-portable",
@@ -260,8 +265,63 @@ const RAW_SCENES: SceneConfig[] = [
     name: "Devant la salle 105",
     panorama: "e1-porte-105",
     links: [
-      { to: "e1-palier-escalier", yaw: -136, pitch: -15 },
+      { to: "e1-entree-toilettes", yaw: -136, pitch: -15 },
       { to: "e1-salle-105", yaw: 0, pitch: -20 },
+      // Further down the corridor (exit sign): its end, with the second staircase.
+      {
+        to: "e1-fond-couloir",
+        yaw: 165,
+        pitch: -15,
+        arrival: { yaw: 0, pitch: 0 }, // facing the staircase door
+      },
+    ],
+    markers: [],
+  },
+  {
+    id: "e1-entree-toilettes",
+    name: "Entrée des toilettes, 1er étage",
+    panorama: "e1-entree-toilettes",
+    links: [
+      { to: "e1-palier-escalier", yaw: 166, pitch: -15 },
+      { to: "e1-toilettes", yaw: 0, pitch: -15 },
+      // The corridor at yaw ≈ 125 was not photographed: no arrow there.
+      // Corridor of the rooms (102 right next to the toilets, 105 further).
+      // Arrows sit on a ring by direction: kept ≥ 45° apart (PSV linkOverlapAngle), or one turns transparent.
+      { to: "e1-salle-102", yaw: -115, pitch: -15 },
+      { to: "e1-porte-105", yaw: -65, pitch: -10 },
+    ],
+    markers: [],
+  },
+  {
+    id: "e1-toilettes",
+    name: "Toilettes",
+    panorama: "e1-toilettes",
+    links: [
+      { to: "e1-entree-toilettes", yaw: -49, pitch: -15 },
+      { to: "e1-toilettes-cabine", yaw: 51, pitch: -15 },
+    ],
+    markers: [],
+  },
+  {
+    id: "e1-toilettes-cabine",
+    name: "Toilettes, cabine",
+    panorama: "e1-toilettes-cabine",
+    links: [{ to: "e1-toilettes", yaw: -80, pitch: -15 }],
+    markers: [],
+  },
+  {
+    id: "e1-fond-couloir",
+    name: "Fond du couloir, 1er étage",
+    panorama: "e1-fond-couloir",
+    links: [
+      // Back along the corridor of the rooms; arrive facing the toilets' way.
+      {
+        to: "e1-porte-105",
+        yaw: -89,
+        pitch: -10,
+        arrival: { yaw: -110, pitch: 0 },
+      },
+      { to: "rdc-couloir-escalier", yaw: 3, pitch: -20 },
     ],
     markers: [],
   },

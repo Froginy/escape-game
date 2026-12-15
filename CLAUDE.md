@@ -77,11 +77,15 @@ d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, avec un
   `src/game/` ou `src/components/`. Tout passe par `checkAnswer` → `verifyAnswer`
   (`src/server/answers.ts`, normalisation casse/espaces/accents).
 - **Trépied** : `optimize:panos` l'efface (`scripts/lib/nadir.ts`, vue plongeante) :
-  carrelage régénéré sur la grille mesurée (`scripts/lib/tiles.ts`), sinon copie de sol
-  voisin, sinon flou. Vérifier le résultat en reprojetant le nadir de la sortie (le bandeau
-  du bas de l'équirectangulaire est illisible). Si une photo ressort mal : `NADIR_OVERRIDES`
-  dans `scripts/optimize-panos.ts` (`"disc"` = sans régénération, `"tripod"`, `"smooth"`),
-  puis `bun run optimize:panos <id>` pour ne reconvertir que cette photo.
+  carrelage régénéré sur la grille mesurée (`scripts/lib/tiles.ts`, grille déformée
+  localement pour rejoindre les vrais joints : la couture des deux objectifs les décale
+  sous la caméra), sinon copie de sol voisin, sinon flou. Vérifier le résultat en
+  reprojetant le nadir de la sortie (le bandeau du bas de l'équirectangulaire est
+  illisible). Si une photo ressort mal : `NADIR_OVERRIDES` dans `scripts/optimize-panos.ts`
+  (`"tiles-neighbors"` = sous le trépied seulement, copie des carreaux voisins de même
+  teinte, pour un trépied sur un seuil entre deux montants de porte ; `"disc"` = sans
+  régénération ; `"tripod"` ; `"smooth"`), puis `bun run optimize:panos <id>` pour ne
+  reconvertir que cette photo.
 - **Assets uniquement via les scripts** : jamais de fichier copié à la main dans
   `public/scenes` ou `public/models`. Les scripts produisent des noms hashés
   (`<id>.<hash>.webp`) servis en `Cache-Control: immutable` (cf. `next.config.ts`),

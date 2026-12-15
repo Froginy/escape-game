@@ -23,7 +23,7 @@ import {
   removeStaleOutputs,
   writeManifest,
 } from "./lib/assets";
-import { removeTripod } from "./lib/nadir";
+import { type NadirForce, removeTripod } from "./lib/nadir";
 
 const SRC_DIR = path.join(ROOT, "assets-src", "panos");
 const OUT_DIR = path.join(ROOT, "public", "scenes");
@@ -35,7 +35,8 @@ const OUT_DIR = path.join(ROOT, "public", "scenes");
  * floor over the tripod only (a larger area would cover something else, e.g.
  * a door frame), "smooth" = blur (copies bring a wrong piece of pattern).
  */
-const NADIR_OVERRIDES: Record<string, "disc" | "tripod" | "smooth"> = {
+const NADIR_OVERRIDES: Record<string, NadirForce> = {
+  "e1-entree-toilettes": "tiles-neighbors",
   "rdc-hall": "smooth",
   "rdc-porte-salle-pause": "tripod",
   "rdc-bureau": "tripod",
