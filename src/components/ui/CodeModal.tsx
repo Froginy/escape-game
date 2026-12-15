@@ -12,6 +12,11 @@ import { checkAnswer } from "@/app/actions/check-answer";
 import { PUZZLES } from "@/game/puzzles";
 import { useGameStore } from "@/game/store";
 import type { PuzzleId } from "@/game/types";
+import { CloseButton } from "./CloseButton";
+
+const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const KEY_CLASS =
+  "h-[72px] cursor-pointer rounded-full border-[1.5px] border-gold font-display text-3xl font-semibold hover:bg-moss disabled:cursor-default disabled:opacity-40";
 
 export function CodeModal() {
   const puzzleId = useGameStore((s) => s.puzzle);
@@ -40,6 +45,11 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [closePuzzle]);
 
+  const change = (next: string) => {
+    setWrong(false);
+    setValue(isCode ? next.replace(/\D/g, "").slice(0, length) : next);
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (pending || !value) return;
@@ -61,49 +71,85 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
     });
   };
 
+  const digitKey = (digit: string) => (
+    <button
+      key={digit}
+      type="button"
+      onClick={() => change(value + digit)}
+      className={KEY_CLASS}
+    >
+      {digit}
+    </button>
+  );
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-40 flex overflow-y-auto bg-night/70 p-4">
       <form
         ref={panelRef}
         onSubmit={submit}
         role="dialog"
         aria-modal="true"
         aria-labelledby="puzzle-title"
-        className="w-full max-w-sm rounded-2xl bg-zinc-900 p-6 text-white shadow-2xl"
+        className="panel relative m-auto flex w-full max-w-[340px] flex-col gap-3.5 p-6"
       >
-        <h2 id="puzzle-title" className="text-xl font-semibold">
+        <CloseButton
+          onClick={closePuzzle}
+          className="absolute right-2.5 top-2.5"
+        />
+        <h2
+          id="puzzle-title"
+          className="pr-16 font-display text-2xl font-semibold"
+        >
           {puzzle.title}
         </h2>
-        <p className="mt-1 text-sm text-white/70">{puzzle.prompt}</p>
-        <input
-          ref={inputRef}
-          value={value}
-          onChange={(e) => {
-            setWrong(false);
-            setValue(
-              isCode ? e.target.value.replace(/\D/g, "") : e.target.value,
-            );
-          }}
-          inputMode={isCode ? "numeric" : "text"}
-          maxLength={length}
-          autoComplete="off"
-          aria-label="Réponse"
-          aria-invalid={wrong}
-          className={`mt-4 w-full rounded-lg border bg-black/40 px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] outline-none focus:border-amber-400 ${
-            wrong ? "border-red-500" : "border-white/20"
-          }`}
-        />
-        <p className="mt-2 h-5 text-sm text-red-400" aria-live="polite">
-          {wrong ? "Ça ne s'ouvre pas…" : ""}
+        <p className="pr-16 text-sm text-cream/80">{puzzle.prompt}</p>
+        <p
+          className={`font-display text-sm font-semibold tracking-[0.25em] uppercase ${wrong ? "text-red-300" : "text-sage"}`}
+          aria-live="polite"
+        >
+          {wrong
+            ? "Ça ne s'ouvre pas…"
+            : isCode
+              ? "Entrer le code"
+              : "Votre réponse"}
         </p>
-        <div className="mt-2 flex justify-end gap-2">
+        <div
+          className={`relative flex h-[78px] items-center justify-center rounded-xl border bg-night font-display font-semibold text-gold focus-within:ring-2 focus-within:ring-gold/60 ${
+            wrong ? "border-red-400" : "border-gold"
+          }`}
+        >
+          {length !== undefined && (
+            <span
+              aria-hidden="true"
+              className="text-[44px] leading-none tracking-[0.4em] indent-[0.4em]"
+            >
+              {value.padEnd(length, "_")}
+            </span>
+          )}
+          {/* In code mode the real input is invisible, under the digits above. */}
+          <input
+            ref={inputRef}
+            value={value}
+            onChange={(e) => change(e.target.value)}
+            inputMode={isCode ? "none" : "text"}
+            maxLength={length}
+            autoComplete="off"
+            aria-label="Réponse"
+            aria-invalid={wrong}
+            className={`absolute inset-0 w-full px-4 text-center text-3xl outline-none ${isCode ? "opacity-0" : ""}`}
+          />
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {isCode && DIGITS.map(digitKey)}
           <button
             type="button"
-            onClick={closePuzzle}
-            className="rounded-lg px-4 py-2 text-sm text-white/70 hover:bg-white/10"
+            onClick={() => change("")}
+            aria-label="Effacer"
+            className={`${KEY_CLASS} text-sage`}
           >
-            Annuler
+            C
           </button>
+          {isCode && digitKey("0")}
           <button
             type="submit"
             disabled={
@@ -111,9 +157,9 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
               !value ||
               (length !== undefined && value.length !== length)
             }
-            className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-black disabled:opacity-40"
+            className={`${KEY_CLASS} bg-gold text-[22px] text-night hover:bg-cream ${isCode ? "" : "col-span-2"}`}
           >
-            {pending ? "…" : "Valider"}
+            {pending ? "…" : "OK"}
           </button>
         </div>
       </form>

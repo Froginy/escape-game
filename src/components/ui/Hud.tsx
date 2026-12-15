@@ -1,15 +1,35 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { getScene } from "@/game/scenes";
 import { useGameStore } from "@/game/store";
 import { Inventory } from "./Inventory";
+import { Timer } from "./Timer";
 
 const MESSAGE_DURATION_MS = 3500;
+
+function ElapsedTimer() {
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(
+      () => setSeconds(Math.floor((Date.now() - start) / 1000)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, []);
+
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return (
+    <Timer time={`${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`} />
+  );
+}
 
 export function Hud() {
   const sceneId = useGameStore((s) => s.sceneId);
   const message = useGameStore((s) => s.message);
+  const showMessage = useGameStore((s) => s.showMessage);
   const dismissMessage = useGameStore((s) => s.dismissMessage);
 
   useEffect(() => {
@@ -20,16 +40,42 @@ export function Hud() {
 
   return (
     <>
-      <div className="pointer-events-none fixed left-4 top-4 z-10 rounded-full bg-black/50 px-4 py-1.5 text-sm text-white/90 backdrop-blur">
+      <p className="pointer-events-none fixed left-4 top-4 z-10 max-w-24 font-display text-lg font-semibold sm:max-w-none">
         {getScene(sceneId).name}
+      </p>
+      <div className="pointer-events-none fixed inset-x-0 top-4 z-10 flex justify-center sm:top-10">
+        <ElapsedTimer />
       </div>
+      {/* shortcut: no hints in the game yet, wire this button once they exist */}
+      <button
+        type="button"
+        onClick={() => showMessage("Aucun indice pour le moment.")}
+        aria-label="Indice"
+        className="fixed right-4 top-4 z-10 flex cursor-pointer items-center gap-3.5 rounded-[20px] bg-gold p-3.5 font-display font-bold text-night hover:bg-cream sm:right-12 sm:top-10 sm:px-6"
+      >
+        <span className="flex size-9 items-center justify-center rounded-full border-2 border-night text-xl">
+          ?
+        </span>
+        <span className="hidden text-[22px] tracking-[0.1em] sm:inline">
+          INDICE
+        </span>
+      </button>
       <Inventory />
       {message && (
-        <output className="pointer-events-none fixed inset-x-0 bottom-28 z-30 flex justify-center px-4">
-          <p className="rounded-lg bg-black/80 px-5 py-3 text-center text-white shadow-lg">
-            {message}
-          </p>
-        </output>
+        <div className="pointer-events-none fixed inset-x-0 bottom-44 z-30 flex justify-center px-4">
+          <div className="panel pointer-events-auto flex w-full max-w-[780px] flex-col gap-4 px-8 py-7">
+            <output className="text-xl leading-[1.4] sm:text-[26px]">
+              {message}
+            </output>
+            <button
+              type="button"
+              onClick={dismissMessage}
+              className="cursor-pointer self-end font-display text-sm font-semibold tracking-[0.15em] text-sage hover:text-cream"
+            >
+              CONTINUER ▸
+            </button>
+          </div>
+        </div>
       )}
     </>
   );

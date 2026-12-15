@@ -22,12 +22,14 @@ Hébergement Vercel Hobby : rester sous ~100 Go de bande passante par mois.
 
 ```
 src/app/page.tsx                 écran titre
+src/app/fin/page.tsx             écran de fin (temps et classement factices, pas encore relié au jeu)
 src/app/play/page.tsx            le jeu (page statique qui rend <Game/>)
 src/app/actions/check-answer.ts  server action : valide une réponse → { ok, unlock }
 src/components/Game.tsx          assemble viewer + HUD + inspection + modales (dynamic ssr:false)
 src/components/viewer/           PanoramaViewer (PSV), EditModeOverlay (?edit=1, dev)
 src/components/inspect/          InspectView (Canvas R3F) + models/ (registre id → composant)
-src/components/ui/               Hud, Inventory, CodeModal
+src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton
+public/ui/                       icônes SVG exportées de Figma (thème « Serre Botanique », tokens dans globals.css)
 src/game/types.ts                vocabulaire : FLAGS, ITEM_IDS, OBJECT_IDS, PUZZLE_IDS, Condition…
 src/game/scenes.ts               graphe des scènes, validé par zod au chargement
 src/game/objects.ts              objets inspectables (vues caméra, distances)

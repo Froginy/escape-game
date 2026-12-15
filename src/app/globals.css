@@ -1,75 +1,135 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* "Serre Botanique" theme, from the Figma mockups. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-night: #0c211a;
+  --color-panel: #143428;
+  --color-moss: #1f4a3a;
+  --color-gold: #cfae68;
+  --color-cream: #ede6cf;
+  --color-sage: #7e9a88;
+  --color-leaf: #7fb58a;
+  --font-sans: var(--font-lora);
+  --font-display: var(--font-cormorant);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-night);
+  color: var(--color-cream);
+  font-family: var(--font-sans), serif;
 }
 
-/* ---------- 360 viewer hotspots (Photo Sphere Viewer markers) ---------- */
+:focus-visible {
+  outline: 2px solid var(--color-cream);
+  outline-offset: 3px;
+}
+
+@utility panel {
+  border: 2px solid var(--color-gold);
+  border-radius: 20px;
+  background: var(--color-panel);
+}
+
+@utility bg-greenhouse {
+  background:
+    radial-gradient(ellipse 50% 50%, transparent 50%, rgb(0 0 0 / 0.6) 100%),
+    radial-gradient(
+      ellipse 50% 50%,
+      var(--color-moss),
+      #16362a 50%,
+      var(--color-night)
+    );
+}
+
+/* ---------- 360 viewer (Photo Sphere Viewer) ---------- */
 
 /*
  * PSV hides off-screen markers by removing .psv-marker--visible (display: none),
  * so only override display on visible ones, or hidden markers pile up at (0, 0).
  */
 .psv-marker--visible.hotspot {
-  display: flex;
+  display: block;
 }
 
 .psv-marker.hotspot {
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  border: 2px solid rgb(255 255 255 / 0.85);
-  background: rgb(0 0 0 / 0.45);
-  font-size: 22px;
   cursor: pointer;
-  backdrop-filter: blur(4px);
+}
+
+/* Animate the image, not the marker: PSV positions markers with transform. */
+.hotspot img {
   animation: hotspot-pulse 2.4s ease-in-out infinite;
-  transition: background 150ms;
 }
 
-.psv-marker.hotspot:hover {
-  background: rgb(245 158 11 / 0.7);
-}
-
-.hotspot--puzzle {
-  border-color: rgb(251 191 36 / 0.9);
+.hotspot:hover img {
+  animation: none;
+  scale: 1.15;
 }
 
 @keyframes hotspot-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgb(255 255 255 / 0.45);
-  }
   50% {
-    box-shadow: 0 0 0 10px rgb(255 255 255 / 0);
+    scale: 0.85;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hotspot {
+  .hotspot img {
     animation: none;
   }
+}
+
+/* Lift the arrows above the inventory. */
+.psv-container .psv-virtual-tour-arrows {
+  bottom: 8rem;
+}
+
+.tour-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--color-gold);
+  border-radius: 30px;
+  background: var(--color-panel);
+}
+
+.tour-arrow img {
+  box-sizing: border-box;
+  width: 60%;
+  height: 60%;
+  padding: 15%;
+  border-radius: 9999px;
+  background: var(--color-gold);
+}
+
+.tour-arrow:hover {
+  background: var(--color-moss);
+}
+
+.psv-container .psv-navbar {
+  background: none;
+}
+
+.psv-container .psv-button,
+.psv-container .psv-loader {
+  color: var(--color-gold);
+}
+
+.psv-container .psv-loader-text {
+  font-family: var(--font-display), serif;
+}
+
+.psv-container .psv-tooltip {
+  border: 1px solid var(--color-gold);
+  background: var(--color-panel);
+}
+
+.psv-container .psv-tooltip-content {
+  color: var(--color-cream);
+  font-family: var(--font-sans), serif;
+  text-shadow: none;
+}
+
+.psv-container .psv-tooltip-arrow {
+  display: none;
 }
 
 /* Edit mode: clicked position */

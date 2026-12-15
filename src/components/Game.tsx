@@ -9,7 +9,7 @@ import { Hud } from "./ui/Hud";
 const PanoramaViewer = dynamic(() => import("./viewer/PanoramaViewer"), {
   ssr: false,
   loading: () => (
-    <div className="absolute inset-0 flex items-center justify-center text-white/60">
+    <div className="absolute inset-0 flex items-center justify-center text-gold">
       Chargement…
     </div>
   ),
@@ -24,7 +24,7 @@ export default function Game() {
   const inspecting = useGameStore((s) => s.inspecting);
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-black">
+    <main className="fixed inset-0 overflow-hidden bg-night">
       <PanoramaViewer />
       <Hud />
       {inspecting && <InspectView objectId={inspecting} />}
