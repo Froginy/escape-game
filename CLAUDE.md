@@ -30,7 +30,9 @@ src/components/viewer/           PanoramaViewer (PSV), EditModeOverlay (?edit=1,
 src/components/viewer/pano-objects/  objets 3D posés dans le panorama (three.js pur, registre id → fabrique)
 src/components/three/            code three.js partagé : env-texture (éclairage depuis le pano), wood (textures bois procédurales)
 src/components/inspect/          InspectView (Canvas R3F), Padlock (cadenas 3D des énigmes) + models/ (registre id → composant)
-src/components/robot/            mini-jeu « Mission Robot » (RobotGame, niveaux dans levels.ts) et sa fenêtre RobotWindow
+src/components/robot/            mini-jeu « Mission Robot » (RobotGame, niveaux dans levels.ts, simulate.ts = rejeu pur, aussi côté serveur)
+src/components/mac/              MacBook 3D (three.js en code) qui décolle de la photo, démarre, bureau HTML (apps, notes)
+src/app/actions/claim-reward.ts  server action : rejoue les programmes du robot → code de fin (MINIGAME_REWARDS)
 src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton
 public/ui/                       icônes SVG exportées de Figma (thème « Serre Botanique », tokens dans globals.css)
 src/game/types.ts                vocabulaire : FLAGS, ITEM_IDS, OBJECT_IDS, PUZZLE_IDS, Condition…
@@ -57,7 +59,13 @@ dans le code comme modèles, sans scène qui les utilise (README, « Contenu act
 **Jamais de personne sur une photo utilisée** (repo public, jeu en ligne) : écarter la
 prise et signaler qu'il manque ce point de vue.
 
-Salle 102 : le PC portable ouvre le mini-jeu « Mission Robot » (`action: { type: "minigame" }`).
+Salle 102 : le PC portable ouvre le Mac (`action: { type: "minigame" }`, `MacWindow`) : le
+MacBook 3D se pose sur l'écran de la photo (coins `screen.corners` projetés au clic,
+`src/game/screen-origin.ts`, caméra 3D = caméra du pano), vient au centre pendant que la
+salle s'assombrit, démarre la 1ʳᵉ fois (logo, son synthétisé, 2 s) puis montre son bureau ;
+l'app BlocBot contient le jeu du robot. À la victoire, `claimReward` rejoue les programmes
+côté serveur et le code s'ouvre dans `code.txt`. Fermer le repose sur la table. Pour une
+autre énigme sur ordinateur : une nouvelle entrée `DesktopApp` (nom, icône, contenu).
 Le champ `screen` d'un marqueur plaque une image sur un écran de la photo (4 coins en degrés).
 
 ## Repo public : attention aux réponses
@@ -65,7 +73,8 @@ Le champ `screen` d'un marqueur plaque une image sur un écran de la photo (4 co
 Le repo GitHub est **public**. `server-only` garde les réponses hors du bundle client,
 mais `src/server/answers.ts` reste lisible par tout le monde sur GitHub. Avant
 d'ajouter de vraies énigmes, sortir les réponses du code versionné (ex. variable
-d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, avec un
+d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, comme
+`MINIGAME_REWARDS` pour les codes des mini-jeux, `src/server/rewards.ts`, avec un
 `.env.local` non commité en dev). Ne jamais committer de vraie réponse.
 
 ## Conventions

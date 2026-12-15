@@ -95,9 +95,6 @@ export const LEVELS: Level[] = [
   },
 ];
 
-/** Code / indice affiché à la fin du mini-jeu (à adapter pour ton escape game). */
-export const FINAL_SECRET = "";
-
 /** Durée du compte à rebours en secondes (mettre 0 pour masquer le minuteur). */
 export const TIME_LIMIT = 0;
 
