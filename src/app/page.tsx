@@ -51,16 +51,6 @@ export default function Home() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%,rgb(12_33_26/0.55),rgb(12_33_26/0.85))]" />
       </div>
 
-      <button
-        type="button"
-        disabled
-        aria-label="Réglages"
-        title="Bientôt disponible"
-        className="absolute right-4 top-4 flex size-16 items-center justify-center rounded-full border-2 border-gold bg-panel sm:right-12 sm:top-12"
-      >
-        <Image src="/ui/settings.svg" alt="" width={28} height={28} />
-      </button>
-
       <Link
         href="/play"
         aria-label="Jouer"

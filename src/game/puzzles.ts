@@ -7,13 +7,17 @@ import type { PuzzleId } from "./types";
 export type PuzzleConfig = {
   title: string;
   prompt: string;
-  input: { kind: "code"; length: number } | { kind: "text" };
+  input:
+    | { kind: "code"; length: number }
+    /** 3D padlock. Its wheels only go from 1 to 9: no 0 in the answer. */
+    | { kind: "padlock"; wheels: number }
+    | { kind: "text" };
 };
 
 export const PUZZLES: Record<PuzzleId, PuzzleConfig> = {
   "cadenas-b": {
     title: "Cadenas à code",
-    prompt: "Un vieux cadenas à quatre molettes.",
-    input: { kind: "code", length: 4 },
+    prompt: "Faites tourner les quatre molettes.",
+    input: { kind: "padlock", wheels: 4 },
   },
 };

@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 export function CloseButton({
   onClick,
   className = "",
@@ -12,11 +14,8 @@ export function CloseButton({
       aria-label="Fermer"
       className={`panel cursor-pointer p-3 hover:bg-moss ${className}`}
     >
-      <span
-        aria-hidden="true"
-        className="flex size-10 items-center justify-center rounded-full bg-gold font-display text-[22px] font-bold text-night"
-      >
-        X
+      <span className="flex size-10 items-center justify-center rounded-full bg-gold">
+        <Image src="/ui/close.svg" alt="" width={20} height={20} />
       </span>
     </button>
   );

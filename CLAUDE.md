@@ -27,7 +27,7 @@ src/app/play/page.tsx            le jeu (page statique qui rend <Game/>)
 src/app/actions/check-answer.ts  server action : valide une réponse → { ok, unlock }
 src/components/Game.tsx          assemble viewer + HUD + inspection + modales (dynamic ssr:false)
 src/components/viewer/           PanoramaViewer (PSV), EditModeOverlay (?edit=1, dev)
-src/components/inspect/          InspectView (Canvas R3F) + models/ (registre id → composant)
+src/components/inspect/          InspectView (Canvas R3F), Padlock (cadenas 3D des énigmes) + models/ (registre id → composant)
 src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton
 public/ui/                       icônes SVG exportées de Figma (thème « Serre Botanique », tokens dans globals.css)
 src/game/types.ts                vocabulaire : FLAGS, ITEM_IDS, OBJECT_IDS, PUZZLE_IDS, Condition…
@@ -124,7 +124,8 @@ d'environnement Vercel `PUZZLE_ANSWERS` en JSON, lue dans `answers.ts`, avec un
 ## Ajouter une énigme
 
 1. Ajouter l'id dans `PUZZLE_IDS` (`types.ts`) et, si besoin, les nouveaux flags dans `FLAGS`.
-2. Partie publique dans `src/game/puzzles.ts` (titre, texte, type de saisie).
+2. Partie publique dans `src/game/puzzles.ts` (titre, texte, type de saisie :
+   `code` = digicode, `padlock` = cadenas 3D à molettes 1-9, donc pas de 0 dans la réponse, `text`).
 3. Réponse(s) acceptée(s) et flags débloqués dans `src/server/answers.ts`.
 4. Marqueur `action: { type: "puzzle", puzzleId }` dans la scène, et marqueurs
    conditionnés par le flag (`visibleWhen: { flag: "..." }` / `{ notFlag: "..." }`).

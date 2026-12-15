@@ -1,6 +1,7 @@
 "use client";
 
 import gsap from "gsap";
+import dynamic from "next/dynamic";
 import {
   type FormEvent,
   useEffect,
@@ -14,6 +15,12 @@ import { useGameStore } from "@/game/store";
 import type { PuzzleId } from "@/game/types";
 import { CloseButton } from "./CloseButton";
 
+// three.js + R3F: loaded only when the player opens a padlock.
+const Padlock = dynamic(() => import("../inspect/Padlock"), { ssr: false });
+
+/** Time to watch the shackle open before the modal closes. */
+const OPENING_MS = 1300;
+
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const KEY_CLASS =
   "h-[72px] cursor-pointer rounded-full border-[1.5px] border-gold font-display text-3xl font-semibold hover:bg-moss disabled:cursor-default disabled:opacity-40";
@@ -26,7 +33,12 @@ export function CodeModal() {
 
 function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
   const puzzle = PUZZLES[puzzleId];
-  const [value, setValue] = useState("");
+  const isPadlock = puzzle.input.kind === "padlock";
+  const [value, setValue] = useState(
+    puzzle.input.kind === "padlock" ? "1".repeat(puzzle.input.wheels) : "",
+  );
+  const [focusedWheel, setFocusedWheel] = useState<number | null>(null);
+  const [opened, setOpened] = useState(false);
   const [wrong, setWrong] = useState(false);
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -45,6 +57,21 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [closePuzzle]);
 
+  useEffect(() => {
+    if (!opened) return;
+    const timer = setTimeout(() => {
+      closePuzzle();
+      useGameStore.getState().showMessage("Clic ! Le cadenas s'ouvre.");
+    }, OPENING_MS);
+    return () => clearTimeout(timer);
+  }, [opened, closePuzzle]);
+
+  const turnWheel = (wheel: number, digit: number) => {
+    if (pending || opened) return;
+    setWrong(false);
+    setValue((v) => v.slice(0, wheel) + digit + v.slice(wheel + 1));
+  };
+
   const change = (next: string) => {
     setWrong(false);
     setValue(isCode ? next.replace(/\D/g, "").slice(0, length) : next);
@@ -52,12 +79,16 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (pending || !value) return;
+    if (pending || opened || !value) return;
     startTransition(async () => {
       const result = await checkAnswer({ puzzleId, answer: value });
       if (result.ok) {
         const store = useGameStore.getState();
         store.setFlags(result.unlock);
+        if (isPadlock) {
+          setOpened(true);
+          return;
+        }
         store.closePuzzle();
         store.showMessage("Clic ! Le cadenas s'ouvre.");
       } else {
@@ -90,7 +121,7 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="puzzle-title"
-        className="panel relative m-auto flex w-full max-w-[340px] flex-col gap-3.5 p-6"
+        className={`panel relative m-auto flex w-full flex-col gap-3.5 p-6 ${isPadlock ? "max-w-[520px]" : "max-w-[340px]"}`}
       >
         <CloseButton
           onClick={closePuzzle}
@@ -109,59 +140,107 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
         >
           {wrong
             ? "Ça ne s'ouvre pas…"
-            : isCode
+            : isCode || isPadlock
               ? "Entrer le code"
               : "Votre réponse"}
         </p>
-        <div
-          className={`relative flex h-[78px] items-center justify-center rounded-xl border bg-night font-display font-semibold text-gold focus-within:ring-2 focus-within:ring-gold/60 ${
-            wrong ? "border-red-400" : "border-gold"
-          }`}
-        >
-          {length !== undefined && (
-            <span
-              aria-hidden="true"
-              className="text-[44px] leading-none tracking-[0.4em] indent-[0.4em]"
+        {puzzle.input.kind === "padlock" ? (
+          <>
+            <div className="relative h-[min(380px,50vh)]">
+              <Padlock
+                value={value}
+                focusedWheel={focusedWheel}
+                opened={opened}
+                onChange={turnWheel}
+              />
+              {/* Keyboard and screen reader access to the 3D wheels */}
+              {[...value].map((digit, index) => (
+                <input
+                  // biome-ignore lint/suspicious/noArrayIndexKey: fixed wheel positions
+                  key={index}
+                  ref={index === 0 ? inputRef : undefined}
+                  type="range"
+                  min={1}
+                  max={9}
+                  value={digit}
+                  onChange={(e) => turnWheel(index, e.target.valueAsNumber)}
+                  onFocus={(e) =>
+                    setFocusedWheel(
+                      e.target.matches(":focus-visible") ? index : null,
+                    )
+                  }
+                  onKeyDown={(e) => {
+                    setFocusedWheel(index);
+                    // Range inputs do not submit their form on Enter.
+                    if (e.key === "Enter") panelRef.current?.requestSubmit();
+                  }}
+                  onBlur={() => setFocusedWheel(null)}
+                  aria-label={`Molette ${index + 1}`}
+                  className="sr-only"
+                />
+              ))}
+            </div>
+            <button
+              type="submit"
+              disabled={pending || opened}
+              className={`${KEY_CLASS} bg-gold text-[22px] text-night hover:bg-cream`}
             >
-              {value.padEnd(length, "_")}
-            </span>
-          )}
-          {/* In code mode the real input is invisible, under the digits above. */}
-          <input
-            ref={inputRef}
-            value={value}
-            onChange={(e) => change(e.target.value)}
-            inputMode={isCode ? "none" : "text"}
-            maxLength={length}
-            autoComplete="off"
-            aria-label="Réponse"
-            aria-invalid={wrong}
-            className={`absolute inset-0 w-full px-4 text-center text-3xl outline-none ${isCode ? "opacity-0" : ""}`}
-          />
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          {isCode && DIGITS.map(digitKey)}
-          <button
-            type="button"
-            onClick={() => change("")}
-            aria-label="Effacer"
-            className={`${KEY_CLASS} text-sage`}
-          >
-            C
-          </button>
-          {isCode && digitKey("0")}
-          <button
-            type="submit"
-            disabled={
-              pending ||
-              !value ||
-              (length !== undefined && value.length !== length)
-            }
-            className={`${KEY_CLASS} bg-gold text-[22px] text-night hover:bg-cream ${isCode ? "" : "col-span-2"}`}
-          >
-            {pending ? "…" : "OK"}
-          </button>
-        </div>
+              {pending ? "…" : "Ouvrir"}
+            </button>
+          </>
+        ) : (
+          <>
+            <div
+              className={`relative flex h-[78px] items-center justify-center rounded-xl border bg-night font-display font-semibold text-gold focus-within:ring-2 focus-within:ring-gold/60 ${
+                wrong ? "border-red-400" : "border-gold"
+              }`}
+            >
+              {length !== undefined && (
+                <span
+                  aria-hidden="true"
+                  className="text-[44px] leading-none tracking-[0.4em] indent-[0.4em]"
+                >
+                  {value.padEnd(length, "_")}
+                </span>
+              )}
+              {/* In code mode the real input is invisible, under the digits above. */}
+              <input
+                ref={inputRef}
+                value={value}
+                onChange={(e) => change(e.target.value)}
+                inputMode={isCode ? "none" : "text"}
+                maxLength={length}
+                autoComplete="off"
+                aria-label="Réponse"
+                aria-invalid={wrong}
+                className={`absolute inset-0 w-full px-4 text-center text-3xl outline-none ${isCode ? "opacity-0" : ""}`}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {isCode && DIGITS.map(digitKey)}
+              <button
+                type="button"
+                onClick={() => change("")}
+                aria-label="Effacer"
+                className={`${KEY_CLASS} text-sage`}
+              >
+                C
+              </button>
+              {isCode && digitKey("0")}
+              <button
+                type="submit"
+                disabled={
+                  pending ||
+                  !value ||
+                  (length !== undefined && value.length !== length)
+                }
+                className={`${KEY_CLASS} bg-gold text-[22px] text-night hover:bg-cream ${isCode ? "" : "col-span-2"}`}
+              >
+                {pending ? "…" : "OK"}
+              </button>
+            </div>
+          </>
+        )}
       </form>
     </div>
   );
