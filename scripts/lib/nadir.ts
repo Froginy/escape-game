@@ -287,6 +287,14 @@ function fillByCopy(
   return { filled: out, stats };
 }
 
+/**
+ * Skips the better methods for a photo where they were checked and found
+ * wrong. "tiles-neighbors": under the tripod only (not the wide disc), a copy
+ * of the nearest tiles as they are (a tripod on a threshold, between door
+ * posts, on a row of tiles darker than the rest).
+ */
+export type NadirForce = "tiles-neighbors" | "disc" | "tripod" | "smooth";
+
 export type TripodRemoval = {
   data: Buffer;
   width: number;
@@ -306,7 +314,7 @@ export type TripodRemoval = {
  */
 export async function removeTripod(
   input: string,
-  { force }: { force?: "disc" | "tripod" | "smooth" } = {},
+  { force }: { force?: NadirForce } = {},
 ): Promise<TripodRemoval> {
   const { data, info } = await sharp(input)
     .removeAlpha()
@@ -386,18 +394,27 @@ export async function removeTripod(
   let region = disc;
   let details = force ? `forcé : ${force}` : "";
   let filled: Rgb | null = null;
-  if (!force) {
+  if (!force || force === "tiles-neighbors") {
     // Regenerated tiles look right even over a larger area: cover the soft
-    // shadows of the legs too.
+    // shadows of the legs too (unless forced to the tripod only).
     const wide = Float32Array.from(tripod);
-    for (let k = 0; k < n * n; k++)
-      if (alphaAt[k] < TILES_DISC_ANGLE) wide[k] = 1;
-    const tilesTry = regenerateTiles(plane, wide, n, alphaAt, deg(34));
+    if (!force) {
+      for (let k = 0; k < n * n; k++)
+        if (alphaAt[k] < TILES_DISC_ANGLE) wide[k] = 1;
+    }
+    const tilesTry = regenerateTiles(
+      plane,
+      wide,
+      n,
+      alphaAt,
+      deg(34),
+      force === "tiles-neighbors",
+    );
     if (tilesTry.filled) region = wide;
     details = `carrelage : ${tilesTry.stats}`;
     filled = tilesTry.filled;
   }
-  if (!filled && (!force || force === "disc")) {
+  if (!filled && (!force || force === "disc" || force === "tiles-neighbors")) {
     method = "disc";
     const discContent = new Float32Array(n * n);
     for (let k = 0; k < n * n; k++) {
