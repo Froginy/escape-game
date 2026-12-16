@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { evaluate } from "./conditions";
 import { getScene, START_SCENE_ID } from "./scenes";
 import type {
+  ClueId,
+  DeviceId,
   Flag,
   ItemId,
   MinigameId,
@@ -20,6 +22,22 @@ type GameState = {
   puzzle: PuzzleId | null;
   minigame: MinigameId | null;
   message: string | null;
+  /** Digits found so far, by clue (given by the server). */
+  clues: Partial<Record<ClueId, string>>;
+  /** Clue whose close-up is shown */
+  clue: ClueId | null;
+  /** Inventory item whose close-up is shown (ItemView) */
+  viewedItem: ItemId | null;
+  device: DeviceId | null;
+  notebookOpen: boolean;
+  /** How the notebook works (NotebookGuide), shown when it is picked up */
+  guideOpen: boolean;
+  /** Order of the key lessons of the timetable, once read (from the server) */
+  timetable: ClueId[] | null;
+  /** Start of the run on this device's clock (from the server's elapsed time) */
+  runStartedAt: number | null;
+  /** Final time of the run, given by the server at the exit */
+  runDurationMs: number | null;
 
   setScene: (sceneId: string) => void;
   setFlag: (flag: Flag) => void;
@@ -35,6 +53,20 @@ type GameState = {
   closeMinigame: () => void;
   showMessage: (text: string) => void;
   dismissMessage: () => void;
+  addClue: (clue: ClueId, digit: string) => void;
+  openClue: (clue: ClueId) => void;
+  openItem: (item: ItemId) => void;
+  closeItem: () => void;
+  closeClue: () => void;
+  openDevice: (device: DeviceId) => void;
+  setTimetable: (order: ClueId[]) => void;
+  closeDevice: () => void;
+  openNotebook: () => void;
+  closeNotebook: () => void;
+  openGuide: () => void;
+  closeGuide: () => void;
+  startClock: (elapsedMs: number) => void;
+  stopClock: (durationMs: number) => void;
 };
 
 export const useGameStore = create<GameState>()((set) => ({
@@ -78,6 +110,31 @@ export const useGameStore = create<GameState>()((set) => ({
   closeMinigame: () => set({ minigame: null }),
   showMessage: (text) => set({ message: text }),
   dismissMessage: () => set({ message: null }),
+  clues: {},
+  clue: null,
+  viewedItem: null,
+  device: null,
+  notebookOpen: false,
+  timetable: null,
+  addClue: (clue, digit) =>
+    set((s) => ({ clues: { ...s.clues, [clue]: digit } })),
+  openClue: (clue) => set({ clue }),
+  closeClue: () => set({ clue: null }),
+  openItem: (item) => set({ viewedItem: item }),
+  closeItem: () => set({ viewedItem: null }),
+  openDevice: (device) => set({ device, notebookOpen: false }),
+  setTimetable: (order) => set({ timetable: order }),
+  closeDevice: () => set({ device: null }),
+  openNotebook: () => set({ notebookOpen: true }),
+  closeNotebook: () => set({ notebookOpen: false }),
+  guideOpen: false,
+  openGuide: () => set({ guideOpen: true }),
+  closeGuide: () => set({ guideOpen: false }),
+  runStartedAt: null,
+  runDurationMs: null,
+  startClock: (elapsedMs) =>
+    set({ runStartedAt: Date.now() - elapsedMs, runDurationMs: null }),
+  stopClock: (durationMs) => set({ runDurationMs: durationMs }),
 }));
 
 type Snapshot = Pick<GameState, "flags" | "inventory" | "pickedUp">;

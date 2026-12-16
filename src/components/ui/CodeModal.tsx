@@ -33,6 +33,7 @@ export function CodeModal() {
 
 function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
   const puzzle = PUZZLES[puzzleId];
+  const solvedText = puzzle.solved ?? "Clic ! Le cadenas s'ouvre.";
   const isPadlock = puzzle.input.kind === "padlock";
   const [value, setValue] = useState(
     puzzle.input.kind === "padlock" ? "1".repeat(puzzle.input.wheels) : "",
@@ -61,10 +62,10 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
     if (!opened) return;
     const timer = setTimeout(() => {
       closePuzzle();
-      useGameStore.getState().showMessage("Clic ! Le cadenas s'ouvre.");
+      useGameStore.getState().showMessage(solvedText);
     }, OPENING_MS);
     return () => clearTimeout(timer);
-  }, [opened, closePuzzle]);
+  }, [opened, closePuzzle, solvedText]);
 
   const turnWheel = (wheel: number, digit: number) => {
     if (pending || opened) return;
@@ -90,7 +91,7 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
           return;
         }
         store.closePuzzle();
-        store.showMessage("Clic ! Le cadenas s'ouvre.");
+        store.showMessage(solvedText);
       } else {
         setWrong(true);
         gsap.fromTo(
@@ -121,7 +122,7 @@ function CodeModalContent({ puzzleId }: { puzzleId: PuzzleId }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="puzzle-title"
-        className={`panel relative m-auto flex w-full flex-col gap-3.5 p-6 ${isPadlock ? "max-w-[520px]" : "max-w-[340px]"}`}
+        className={`panel relative m-auto flex w-full flex-col gap-3.5 p-6 lining-nums ${isPadlock ? "max-w-[520px]" : "max-w-[340px]"}`}
       >
         <CloseButton
           onClick={closePuzzle}

@@ -7,20 +7,57 @@ export const FLAGS = [
   "tiroir-ouvert",
   "double-fond-deverrouille",
   "cadenas-ouvert",
+  "coffre-ouvert",
+  /** The exit's badge reader accepted the badge: the game is won. */
+  "sortie",
 ] as const;
 export type Flag = (typeof FLAGS)[number];
 
-export const ITEM_IDS = ["cle"] as const;
+export const ITEM_IDS = ["cle", "carnet", "copie-interro", "badge"] as const;
 export type ItemId = (typeof ITEM_IDS)[number];
 
 export const OBJECT_IDS = ["coffret"] as const;
 export type ObjectId = (typeof OBJECT_IDS)[number];
 
-export const PUZZLE_IDS = ["cadenas-b"] as const;
+export const PUZZLE_IDS = ["cadenas-b", "ouverture", "coffre"] as const;
 export type PuzzleId = (typeof PUZZLE_IDS)[number];
 
 export const MINIGAME_IDS = ["robot"] as const;
 export type MinigameId = (typeof MINIGAME_IDS)[number];
+
+/**
+ * Clues that each give one digit of the final code. The digits themselves
+ * only exist on the server (CLUE_DIGITS), the client learns them once found.
+ */
+export const CLUE_IDS = [
+  "batteries",
+  "robot",
+  "ouverture",
+  "interro",
+  "trioux",
+  "affiche",
+] as const;
+export type ClueId = (typeof CLUE_IDS)[number];
+
+/** Devices of the rooms with their own close-up view (components/devices). */
+export const DEVICE_IDS = [
+  "appareil-photo",
+  "scanner",
+  "telephone",
+  "emploi-du-temps",
+] as const;
+export type DeviceId = (typeof DEVICE_IDS)[number];
+
+/** 3D objects that can be drawn inside a panorama (viewer/pano-objects). */
+export const PANO_MODEL_IDS = [
+  "coffret",
+  "appareil-photo",
+  "scanner",
+  "carnet",
+  "coffre",
+  "badgeuse",
+] as const;
+export type PanoModelId = (typeof PANO_MODEL_IDS)[number];
 
 /** Angles in config files are in degrees (what edit mode prints). */
 export type Angle = { yaw: number; pitch: number };
@@ -38,7 +75,12 @@ export type MarkerAction =
   | { type: "minigame"; minigameId: MinigameId }
   /** Adds the item to the inventory; the marker hides itself once picked up. */
   | { type: "pickup"; itemId: ItemId }
-  | { type: "message"; text: string };
+  | { type: "message"; text: string }
+  /** Shows the close-up photo of a clue and writes it in the notebook. */
+  | { type: "clue"; clueId: ClueId }
+  | { type: "device"; deviceId: DeviceId }
+  /** Badge reader of the exit: with the badge, the server checks the safe was opened. */
+  | { type: "exit" };
 
 export type SceneMarker = Angle & {
   id: string;
@@ -51,7 +93,11 @@ export type SceneMarker = Angle & {
     image: string;
     /** Top left, top right, bottom right, bottom left */
     corners: [Angle, Angle, Angle, Angle];
+    /** Below 1: the wall shows through (image projected on a board…) */
+    opacity?: number;
   };
+  /** false: no hotspot, only the `screen` plaque (seen from too far for a circle). */
+  hotspot?: false;
   action: MarkerAction;
 };
 
@@ -71,8 +117,10 @@ export type SceneLink = Angle & {
  * `yaw`/`pitch`: where the center of its base touches the surface (edit mode).
  */
 export type PlacedObject = Angle & {
-  objectId: ObjectId;
+  model: PanoModelId;
   label: string;
+  /** What a click does (e.g. inspect the object, use the device). */
+  action: MarkerAction;
   /**
    * Height of the camera above the surface, in meters. With `pitch` it sets
    * the distance (cameraHeight / tan(-pitch)), so `pitch` must be negative.

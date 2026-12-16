@@ -25,14 +25,18 @@ import { getPanoQuality, type PanoQuality, panoUrl } from "@/game/assets";
 import { getScene, SCENES } from "@/game/scenes";
 import { type ScreenOrigin, setScreenOrigin } from "@/game/screen-origin";
 import { resolvePanorama, useGameStore, visibleMarkers } from "@/game/store";
-import type { SceneConfig } from "@/game/types";
+import type { SceneConfig, SceneMarker } from "@/game/types";
 import { createPlacedObjects } from "./pano-objects";
+import { loadScreenTexture } from "./screen-image";
 
 const EditModeOverlay = dynamic(() => import("./EditModeOverlay"), {
   ssr: false,
 });
 
 const deg = (d = 0) => (d * Math.PI) / 180;
+
+/** Cross-fade between two panoramas (ms); the 3D objects fade with it. */
+const TRANSITION_MS = 700;
 
 function createArrow(): HTMLElement {
   const button = document.createElement("button");
@@ -67,8 +71,14 @@ function toNode(
   };
 }
 
+/**
+ * Hotspots (round icons, HTML) of the scene's visible markers. The `screen`
+ * image plaques are drawn with the 3D objects (pano-objects), to fade with
+ * the photo: the virtual tour wipes the markers as soon as a link is clicked.
+ */
 function toMarkers(scene: SceneConfig, state: Snapshot): MarkerConfig[] {
   return visibleMarkers(scene, state).flatMap((marker) => {
+    if (marker.hotspot === false) return [];
     const hotspot: MarkerConfig = {
       id: marker.id,
       position: { yaw: deg(marker.yaw), pitch: deg(marker.pitch) },
@@ -79,19 +89,7 @@ function toMarkers(scene: SceneConfig, state: Snapshot): MarkerConfig[] {
       tooltip: marker.label,
       data: marker.id,
     };
-    if (!marker.screen) return hotspot;
-    const [a, b, c, d] = marker.screen.corners.map(({ yaw, pitch }) => ({
-      yaw: deg(yaw),
-      pitch: deg(pitch),
-    }));
-    const screen: MarkerConfig = {
-      id: `${marker.id}-screen`,
-      imageLayer: marker.screen.image,
-      position: [a, b, c, d],
-      tooltip: marker.label,
-      data: marker.id,
-    };
-    return [screen, hotspot];
+    return [hotspot];
   });
 }
 
@@ -118,13 +116,17 @@ function arrivalView(toId: string, fromId?: string) {
 /**
  * Creates the viewer and wires it to the store. Returns a disposer.
  */
-function createViewer(container: HTMLElement): {
+function createViewer(
+  container: HTMLElement,
+  startView?: { yaw: number; pitch: number },
+): {
   instance: Viewer;
   dispose: () => void;
 } {
   const quality = getPanoQuality();
   const initial = useGameStore.getState();
   const startScene = getScene(initial.sceneId);
+  const view = startView ?? startScene.defaultView;
   // Panorama currently assigned to each node, to detect variant changes.
   const assigned = new Map(
     SCENES.map((scene) => [scene.id, resolvePanorama(scene, initial)]),
@@ -135,8 +137,8 @@ function createViewer(container: HTMLElement): {
     loadingTxt: "Chargement…",
     // The empty caption pushes fullscreen to the right, around the inventory.
     navbar: ["zoom", "caption", "fullscreen"],
-    defaultYaw: deg(startScene.defaultView?.yaw),
-    defaultPitch: deg(startScene.defaultView?.pitch),
+    defaultYaw: deg(view?.yaw),
+    defaultPitch: deg(view?.pitch),
     touchmoveTwoFingers: false,
     mousewheelCtrlKey: false,
     plugins: [
@@ -158,7 +160,7 @@ function createViewer(container: HTMLElement): {
         // sets the arrival direction (rotateTo) once the fade is done.
         transitionOptions: (toNode, fromNode) => ({
           showLoader: true,
-          speed: 700, // ms
+          speed: TRANSITION_MS,
           effect: "fade",
           rotation: false,
           ...arrivalView(toNode.id, fromNode?.id),
@@ -169,27 +171,9 @@ function createViewer(container: HTMLElement): {
 
   const markers = instance.getPlugin<MarkersPlugin>(MarkersPlugin);
   const tour = instance.getPlugin<VirtualTourPlugin>(VirtualTourPlugin);
-  const placed = createPlacedObjects(instance, (config) =>
-    runMarkerAction({ type: "inspect", objectId: config.objectId }),
-  );
 
-  // 3D objects belong to one panorama: drop them as soon as another one starts
-  // loading, and add those of the new node once it is displayed.
-  instance.addEventListener("panorama-load", () => placed.clear());
-
-  tour.addEventListener("node-changed", ({ node }) => {
-    const state = useGameStore.getState();
-    if (state.sceneId !== node.id) state.setScene(node.id);
-    const scene = getScene(node.id);
-    markers.setMarkers(toMarkers(scene, state));
-    placed.show(scene, state, panoUrl(resolvePanorama(scene, state), quality));
-  });
-
-  markers.addEventListener("select-marker", ({ marker }) => {
-    const node = tour.getCurrentNode();
-    if (!node) return;
-    const config = getScene(node.id).markers.find((m) => m.id === marker.data);
-    if (!config) return;
+  /** Clicked marker (hotspot or image plaque). */
+  function selectMarker(config: SceneMarker) {
     // A screen in the photo: remember where, its window starts from there.
     const box = instance.container.getBoundingClientRect();
     const corners = config.screen?.corners.map(({ yaw, pitch }) => {
@@ -209,6 +193,76 @@ function createViewer(container: HTMLElement): {
         : null,
     );
     runMarkerAction(config.action);
+  }
+
+  const placed = createPlacedObjects(instance, {
+    onObject: (config) => runMarkerAction(config.action),
+    onScreen: selectMarker,
+  });
+  // The plaque images of every scene, small: ready before entering a room.
+  for (const scene of SCENES) {
+    for (const marker of scene.markers) {
+      if (marker.screen) loadScreenTexture(marker.screen.image).catch(() => {});
+    }
+  }
+
+  // 3D objects belong to one panorama. Those of the next node are created as
+  // soon as its photo is loaded, just before the cross-fade, and fade in with
+  // it (turned like the photo during the fade); the old ones fade out.
+  // `before-animate` follows `panorama-loaded` synchronously when there is a
+  // fade: without one (first panorama), they show at once.
+  let fadePending = false;
+  instance.addEventListener("panorama-loaded", ({ data }) => {
+    const loading = (tour as unknown as { state?: { loadingNode?: string } })
+      .state?.loadingNode;
+    const id = loading ?? tour.getCurrentNode()?.id;
+    if (!id) return;
+    const scene = getScene(id);
+    const state = useGameStore.getState();
+    const url = panoUrl(resolvePanorama(scene, state), quality);
+    placed.show(scene, state, url, data.texture);
+    fadePending = true;
+    queueMicrotask(() => {
+      if (!fadePending) return;
+      fadePending = false;
+      placed.settle(true);
+    });
+  });
+  instance.addEventListener("before-animate", ({ position }) => {
+    if (!fadePending) return;
+    fadePending = false;
+    placed.fadeIn(position ?? null, TRANSITION_MS);
+  });
+  instance.addEventListener("transition-done", ({ completed }) =>
+    placed.settle(completed),
+  );
+
+  /**
+   * Adds the missing hotspots and removes the extra ones; the others stay
+   * as they are (recreating them all would restart their fade-in).
+   */
+  function syncMarkers(list: MarkerConfig[]) {
+    const wanted = new Set(list.map((m) => m.id));
+    const existing = new Set(markers.getMarkers().map((m) => m.id));
+    for (const id of existing) {
+      if (!wanted.has(id)) markers.removeMarker(id);
+    }
+    for (const config of list) {
+      if (!existing.has(config.id)) markers.addMarker(config);
+    }
+  }
+
+  tour.addEventListener("node-changed", ({ node }) => {
+    const state = useGameStore.getState();
+    if (state.sceneId !== node.id) state.setScene(node.id);
+    syncMarkers(toMarkers(getScene(node.id), state));
+  });
+
+  markers.addEventListener("select-marker", ({ marker }) => {
+    const node = tour.getCurrentNode();
+    if (!node) return;
+    const config = getScene(node.id).markers.find((m) => m.id === marker.data);
+    if (config) selectMarker(config);
   });
 
   const unsubscribe = useGameStore.subscribe((state, prev) => {
@@ -231,7 +285,7 @@ function createViewer(container: HTMLElement): {
       }
     }
     const node = tour.getCurrentNode();
-    if (node) markers.setMarkers(toMarkers(getScene(node.id), state));
+    if (node) syncMarkers(toMarkers(getScene(node.id), state));
     placed.update(state);
   });
 
@@ -260,8 +314,20 @@ export default function PanoramaViewer() {
   const [viewer, setViewer] = useState<Viewer | null>(null);
   const sceneId = useGameStore((s) => s.sceneId);
   const searchParams = useSearchParams();
-  const editMode =
-    process.env.NODE_ENV === "development" && searchParams.get("edit") === "1";
+  const dev = process.env.NODE_ENV === "development";
+  const editMode = dev && searchParams.get("edit") === "1";
+  // Dev only: /play?scene=<id>&yaw=…&pitch=… starts there (placing objects,
+  // testing a room without walking to it). Read once, at creation.
+  const [startAt] = useState(() => {
+    const id = dev ? searchParams.get("scene") : null;
+    if (!id || !SCENES.some((scene) => scene.id === id)) return null;
+    const yaw = Number(searchParams.get("yaw") ?? Number.NaN);
+    const pitch = Number(searchParams.get("pitch") ?? 0);
+    return {
+      id,
+      view: Number.isFinite(yaw) ? { yaw, pitch: pitch || 0 } : undefined,
+    };
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -273,7 +339,8 @@ export default function PanoramaViewer() {
     // "Cannot read properties of undefined (reading 'loadNode')".
     let created: ReturnType<typeof createViewer> | null = null;
     const timer = window.setTimeout(() => {
-      created = createViewer(container);
+      if (startAt) useGameStore.getState().setScene(startAt.id);
+      created = createViewer(container, startAt?.view);
       setViewer(created.instance);
     }, 0);
     return () => {
@@ -283,7 +350,7 @@ export default function PanoramaViewer() {
         created.dispose();
       }
     };
-  }, []);
+  }, [startAt]);
 
   return (
     <>

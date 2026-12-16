@@ -1,10 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import type { Flag } from "@/game/types";
-import { verifyAnswer } from "@/server/answers";
+import { type VerifyResult, verifyAnswer } from "@/server/answers";
+import { grantProof } from "@/server/proof";
 
-export type CheckAnswerResult = { ok: true; unlock: Flag[] } | { ok: false };
+export type CheckAnswerResult = VerifyResult;
 
 const inputSchema = z.strictObject({
   puzzleId: z.string().min(1).max(64),
@@ -12,11 +12,16 @@ const inputSchema = z.strictObject({
 });
 
 /**
- * Validates a puzzle answer on the server. Returns only success/failure and the
- * flags to unlock: the expected answer never leaves the server.
+ * Validates a puzzle answer on the server. Returns only success/failure, the
+ * flags to unlock and the digit of the clue it solves, if any: the expected
+ * answer never leaves the server.
  */
 export async function checkAnswer(input: unknown): Promise<CheckAnswerResult> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
-  return verifyAnswer(parsed.data.puzzleId, parsed.data.answer);
+  const result = verifyAnswer(parsed.data.puzzleId, parsed.data.answer);
+  // The safe holds the badge of the exit: remember, server-side, it was opened.
+  if (result.ok && parsed.data.puzzleId === "coffre")
+    await grantProof("coffre");
+  return result;
 }

@@ -7,6 +7,7 @@ import {
   type MeshStandardMaterialParameters,
   type Object3D,
   PlaneGeometry,
+  RepeatWrapping,
   type Texture,
 } from "three";
 import type { GameStateSnapshot } from "@/game/types";
@@ -79,6 +80,31 @@ export class MaterialSet {
   }
 }
 
+/** Fine noise used as bump map: leatherette, grained covers. */
+export function grainTexture(repeat = 6): CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const image = ctx.createImageData(size, size);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const v = 110 + Math.random() * 110;
+      image.data[i] = v;
+      image.data[i + 1] = v;
+      image.data[i + 2] = v;
+      image.data[i + 3] = 255;
+    }
+    ctx.putImageData(image, 0, 0);
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.repeat.set(repeat, repeat);
+  return texture;
+}
+
 /**
  * Ambient occlusion where an object meets its surface: darkest along the
  * footprint (width × depth, m), fading out over `spread` meters. Drawn as
@@ -131,6 +157,8 @@ export function createContactShadow(
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.001;
   mesh.renderOrder = -1;
+  // A shadow on the table, not part of the object: never outlined.
+  mesh.userData.noOutline = true;
   return mesh;
 }
 

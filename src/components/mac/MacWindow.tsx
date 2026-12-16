@@ -280,7 +280,9 @@ function CodeNote({ code }: { code: string | null }) {
     <div className="flex h-full flex-col justify-center gap-3 px-7 text-[#1d1d1f]">
       {code ? (
         <>
-          <p className="text-[15px] text-[#555]">Mission accomplie. Code :</p>
+          <p className="text-[15px] text-[#555]">
+            Mission accomplie. Chiffre à noter :
+          </p>
           <p className="font-mono text-5xl font-semibold tracking-[0.25em]">
             {code}
           </p>
@@ -348,7 +350,10 @@ export default function MacWindow({ open }: { open: boolean }) {
       let code: string | null = null;
       try {
         const result = await claimReward({ minigameId: "robot", programs });
-        if (result.ok) code = result.code;
+        if (result.ok) {
+          code = result.code;
+          useGameStore.getState().addClue("robot", result.code);
+        }
       } catch {
         // Network error: the note says so.
       }

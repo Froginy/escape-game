@@ -8,6 +8,7 @@ const SLOTS = 5;
 
 export function Inventory() {
   const inventory = useGameStore((s) => s.inventory);
+  const openItem = useGameStore((s) => s.openItem);
   const slots = Array.from({ length: Math.max(SLOTS, inventory.length) });
 
   return (
@@ -34,8 +35,24 @@ export function Inventory() {
                 item ? "border-2 border-gold" : "border border-gold/35"
               }`}
             >
-              {item && (
-                <Image src={item.icon} alt={item.name} width={30} height={30} />
+              {item?.photo ? (
+                <button
+                  type="button"
+                  onClick={() => openItem(itemId)}
+                  aria-label={`Regarder : ${item.name}`}
+                  className="flex size-full cursor-pointer items-center justify-center rounded-lg hover:bg-gold/15"
+                >
+                  <Image src={item.icon} alt="" width={30} height={30} />
+                </button>
+              ) : (
+                item && (
+                  <Image
+                    src={item.icon}
+                    alt={item.name}
+                    width={30}
+                    height={30}
+                  />
+                )
               )}
             </li>
           );

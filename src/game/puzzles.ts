@@ -12,6 +12,8 @@ export type PuzzleConfig = {
     /** 3D padlock. Its wheels only go from 1 to 9: no 0 in the answer. */
     | { kind: "padlock"; wheels: number }
     | { kind: "text" };
+  /** Message once solved (default: the padlock opens). */
+  solved?: string;
 };
 
 export const PUZZLES: Record<PuzzleId, PuzzleConfig> = {
@@ -19,5 +21,18 @@ export const PUZZLES: Record<PuzzleId, PuzzleConfig> = {
     title: "Cadenas à code",
     prompt: "Faites tourner les quatre molettes.",
     input: { kind: "padlock", wheels: 4 },
+  },
+  // Answered with the camera of the studio (components/devices/CameraView).
+  ouverture: {
+    title: "Appareil photo",
+    prompt: "Réglez l'ouverture, puis déclenchez.",
+    input: { kind: "text" },
+  },
+  coffre: {
+    title: "Coffre-fort",
+    prompt: "Six chiffres, dans le bon ordre.",
+    input: { kind: "code", length: 6 },
+    solved:
+      "Bip, bip… clac ! La porte du coffre s'ouvre. Il y a quelque chose dedans.",
   },
 };

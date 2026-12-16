@@ -3,27 +3,29 @@
 import { useEffect, useState } from "react";
 import { getScene } from "@/game/scenes";
 import { useGameStore } from "@/game/store";
+import { formatDuration } from "@/game/time";
 import { Inventory } from "./Inventory";
 import { Timer } from "./Timer";
 
 const MESSAGE_DURATION_MS = 3500;
 
+/** The run's clock, started by the server (startRun) and stopped at the exit. */
 function ElapsedTimer() {
-  const [seconds, setSeconds] = useState(0);
+  const startedAt = useGameStore((s) => s.runStartedAt);
+  const finalMs = useGameStore((s) => s.runDurationMs);
+  // Read the clock in the effect only: never during the prerender.
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
-    const start = Date.now();
-    const timer = setInterval(
-      () => setSeconds(Math.floor((Date.now() - start) / 1000)),
-      1000,
-    );
+    if (startedAt === null || finalMs !== null) return;
+    const tick = () => setElapsed(Date.now() - startedAt);
+    tick();
+    const timer = setInterval(tick, 250);
     return () => clearInterval(timer);
-  }, []);
+  }, [startedAt, finalMs]);
 
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return (
-    <Timer time={`${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`} />
-  );
+  const ms = finalMs ?? elapsed;
+  return <Timer time={formatDuration(ms)} />;
 }
 
 export function Hud() {
@@ -31,6 +33,8 @@ export function Hud() {
   const message = useGameStore((s) => s.message);
   const showMessage = useGameStore((s) => s.showMessage);
   const dismissMessage = useGameStore((s) => s.dismissMessage);
+  const hasNotebook = useGameStore((s) => s.inventory.includes("carnet"));
+  const openNotebook = useGameStore((s) => s.openNotebook);
 
   useEffect(() => {
     if (!message) return;
@@ -46,10 +50,16 @@ export function Hud() {
       <div className="pointer-events-none fixed inset-x-0 top-4 z-10 flex justify-center sm:top-10">
         <ElapsedTimer />
       </div>
-      {/* shortcut: no hints in the game yet, wire this button once they exist */}
+      {/* Opens the notebook, where clues get written down. */}
       <button
         type="button"
-        onClick={() => showMessage("Aucun indice pour le moment.")}
+        onClick={() =>
+          hasNotebook
+            ? openNotebook()
+            : showMessage(
+                "Rien pour noter les indices… Un carnet traîne peut-être sur un bureau.",
+              )
+        }
         aria-label="Indice"
         className="fixed right-4 top-4 z-10 flex cursor-pointer items-center gap-3.5 rounded-[20px] bg-gold p-3.5 font-display font-bold text-night hover:bg-cream sm:right-12 sm:top-10 sm:px-6"
       >

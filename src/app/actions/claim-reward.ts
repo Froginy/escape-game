@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { LEVELS } from "@/components/robot/levels";
 import { programWins } from "@/components/robot/simulate";
-import { rewardFor } from "@/server/rewards";
+import { clueDigit } from "@/server/clues";
 
 export type ClaimRewardResult = { ok: true; code: string } | { ok: false };
 
@@ -22,8 +22,8 @@ const inputSchema = z.strictObject({
 
 /**
  * End of the robot mini-game: replays the player's programs on the server and
- * hands out the code only if every level is really solved. The code itself
- * comes from an environment variable (`src/server/rewards.ts`).
+ * hands out the code only if every level is really solved. The code is the
+ * digit of the "robot" clue (`CLUE_DIGITS`, src/server/clues.ts).
  */
 export async function claimReward(input: unknown): Promise<ClaimRewardResult> {
   const parsed = inputSchema.safeParse(input);
@@ -31,6 +31,6 @@ export async function claimReward(input: unknown): Promise<ClaimRewardResult> {
   const { minigameId, programs } = parsed.data;
   if (!programs.every((p, i) => programWins(LEVELS[i], p)))
     return { ok: false };
-  const code = rewardFor(minigameId);
+  const code = clueDigit(minigameId);
   return code ? { ok: true, code } : { ok: false };
 }
