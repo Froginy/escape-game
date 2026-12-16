@@ -20,7 +20,7 @@ import {
 /*
  * Small office safe of Fatima's office, with a digital keypad: steel shell
  * open at the front, door hinged on the left. Opens with the
- * "coffre-ouvert" flag; F. Atmania's badge lies inside until picked up.
+ * "coffre-ouvert" flag; F. Armenia's badge lies inside until picked up.
  * Meters, base center at the origin, front facing +z.
  */
 const W = 0.38;

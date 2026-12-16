@@ -40,7 +40,7 @@ tutoriel (liseré doré des objets cliquables, clic sur les chiffres, inventaire
 bouton Indice : trois indices par partie, comptés par le serveur), qu'on
 rouvre depuis le carnet (« Comment ça marche ? »). Sur l'affiche et sur le post, il faut cliquer sur le chiffre dans
 le gros plan pour le noter. Le QR code de la porte du local électrique (accès
-secrétariat) mène au profil de F. Atmania, qui envoie vers l'emploi du temps de la vitrine
+secrétariat) mène au profil de F. Armenia, qui envoie vers l'emploi du temps de la vitrine
 des casiers : l'ordre des cours donne l'ordre des chiffres. Le jeu ne le dit pas en clair :
 la réflexion sous l'emploi du temps se précise à chaque indice trouvé, et une fois les six
 chiffres notés et le coffre vu, un court dialogue rappelle qu'il reste à trouver l'ordre. Le coffre est sur la table en

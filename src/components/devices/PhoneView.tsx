@@ -8,7 +8,7 @@ const SCAN_MS = 1300;
 
 /**
  * The QR code stuck on the electrical room: the phone scans it, then opens
- * the profile of F. Atmania, whose bio points to the timetable. Nothing
+ * the profile of F. Armenia, whose bio points to the timetable. Nothing
  * secret here: it only says where to look.
  */
 export function PhoneView() {
@@ -65,7 +65,7 @@ export function PhoneView() {
           <div className="flex flex-1 animate-[notebook-open_0.4s_ease-out_both] flex-col overflow-y-auto bg-[#0c1014] text-white">
             <div className="flex items-center justify-between px-4 pt-3 pb-4">
               <span className="text-[28px] leading-none font-light">+</span>
-              <p className="text-[16px] font-bold">frederic.atmania ⌄</p>
+              <p className="text-[16px] font-bold">frederic.armenia ⌄</p>
               <span className="text-[22px] leading-none">≡</span>
             </div>
             <div className="flex items-start gap-5 px-4">
