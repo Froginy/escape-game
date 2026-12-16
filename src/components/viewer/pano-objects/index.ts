@@ -1,15 +1,18 @@
 import type { events, Tooltip, Viewer } from "@photo-sphere-viewer/core";
 import {
   type BufferGeometry,
+  type Camera,
   CircleGeometry,
   DirectionalLight,
   Group,
   HemisphereLight,
   Light,
   type Material,
+  Matrix4,
   Mesh,
   type MeshBasicMaterial,
   Object3D,
+  PerspectiveCamera,
   ShadowMaterial,
   Vector3,
   VSMShadowMap,
@@ -29,6 +32,7 @@ import {
   loadScreenTexture,
   screenTexture,
 } from "../screen-image";
+import { createBadgeStudio } from "./badge-studio";
 import { createBadgeuse } from "./badgeuse";
 import { createCanon } from "./canon";
 import { createCarnet } from "./carnet";
@@ -38,6 +42,9 @@ import { createOutlineRenderer, type OutlineRenderer } from "./outline";
 import { createScanner } from "./scanner";
 import type { PanoObject } from "./shared";
 
+/** A placed object taken out of the photo: pose in the camera's frame. */
+export type LiftedObject = { matrix: number[]; vFov: number };
+
 /** Objects that can be drawn in a panorama, by model id. */
 const PANO_OBJECTS: Record<PanoModelId, () => PanoObject> = {
   coffret: createCoffret,
@@ -46,6 +53,7 @@ const PANO_OBJECTS: Record<PanoModelId, () => PanoObject> = {
   carnet: createCarnet,
   coffre: createCoffre,
   badgeuse: createBadgeuse,
+  "badge-studio": createBadgeStudio,
 };
 
 /** userData key marking meshes PSV should report enter/leave/click for. */
@@ -291,10 +299,16 @@ function setOpacity(group: Group, value: number): void {
 export function createPlacedObjects(
   viewer: Viewer,
   handlers: {
-    onObject: (config: PlacedObject) => void;
+    /**
+     * `lift` takes the object out of the photo for a flight: hides it and
+     * returns its pose in the camera's frame (null before the first render).
+     */
+    onObject: (config: PlacedObject, lift: () => LiftedObject | null) => void;
     onScreen: (marker: SceneMarker) => void;
   },
 ) {
+  /** Camera of the last render (PSV keeps its own private). */
+  let lastCamera: Camera | null = null;
   let hovered: Pickable | null = null;
   let tooltip: Tooltip | null = null;
   let generation = 0;
@@ -311,7 +325,12 @@ export function createPlacedObjects(
     outliner?.dispose();
     const created = createOutlineRenderer(renderer);
     outliner = created;
-    return { render: (scene, camera) => created.render(scene, camera) };
+    return {
+      render: (scene, camera) => {
+        lastCamera = camera;
+        created.render(scene, camera);
+      },
+    };
   });
 
   const pickOf = (object: Object3D): Pickable | undefined =>
@@ -597,7 +616,19 @@ export function createPlacedObjects(
           label: config.label,
           outline,
           setHovered: (on) => object.setHovered(on),
-          select: () => handlers.onObject(config),
+          select: () =>
+            handlers.onObject(config, () => {
+              if (!(lastCamera instanceof PerspectiveCamera)) return null;
+              object.root.updateWorldMatrix(true, false);
+              const matrix = new Matrix4().multiplyMatrices(
+                lastCamera.matrixWorldInverse,
+                object.root.matrixWorld,
+              );
+              object.root.visible = false;
+              unhover();
+              viewer.needsUpdate();
+              return { matrix: matrix.toArray(), vFov: lastCamera.fov };
+            }),
         };
         object.root.traverse((node) => {
           node.userData[USER_DATA_KEY] = pick;

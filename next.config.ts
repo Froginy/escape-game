@@ -5,7 +5,13 @@ import type { NextConfig } from "next";
  * (<id>.<hash>.<ext>): a changed file gets a new name, so a one-year immutable
  * cache is safe and keeps Vercel bandwidth down.
  */
-const IMMUTABLE_ASSET_DIRS = ["/scenes", "/models", "/sounds"];
+const IMMUTABLE_ASSET_DIRS = [
+  "/scenes",
+  "/models",
+  "/sounds",
+  "/photos",
+  "/videos",
+];
 
 const nextConfig: NextConfig = {
   cacheComponents: true,

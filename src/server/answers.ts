@@ -32,6 +32,8 @@ const PUZZLES: Record<
   ouverture: { unlock: [], clue: "ouverture" },
   // Safe of Fatima's office: the six digits, in the timetable order.
   coffre: { unlock: ["coffre-ouvert"], derived: finalCode },
+  // Coffee machine of the hall: Fatima's favourite drink drops her keys.
+  cafe: { unlock: ["cles-tombees"] },
 };
 
 const answers = envJson(

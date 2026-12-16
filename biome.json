@@ -39,7 +39,11 @@
   },
   "overrides": [
     {
-      "includes": ["src/components/inspect/**", "src/components/robot/**"],
+      "includes": [
+        "src/components/inspect/**",
+        "src/components/robot/**",
+        "src/components/devices/coffee/**"
+      ],
       "linter": {
         "rules": {
           "a11y": {

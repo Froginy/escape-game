@@ -34,6 +34,8 @@ await pool.query(`
     duration_ms integer CHECK (duration_ms >= 0),
     CHECK ((finished_at IS NULL) = (duration_ms IS NULL))
   );
+  -- Hints given during the run (hint button, MAX_HINTS per run)
+  ALTER TABLE game_run ADD COLUMN IF NOT EXISTS hints text[] NOT NULL DEFAULT '{}';
   CREATE UNIQUE INDEX IF NOT EXISTS game_run_one_open
     ON game_run (user_id) WHERE finished_at IS NULL;
   CREATE INDEX IF NOT EXISTS game_run_finished

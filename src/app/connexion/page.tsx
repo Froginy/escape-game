@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AuthForm } from "@/components/account/AuthForm";
 
 export const metadata: Metadata = {
-  title: "Connexion · Escape Game",
+  title: "Connexion · LAOBIE",
 };
 
 export default function SignInPage() {

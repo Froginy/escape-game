@@ -1,5 +1,5 @@
 {
-  "name": "escape-game",
+  "name": "laobie",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -12,6 +12,8 @@
     "optimize:panos": "bun scripts/optimize-panos.ts",
     "optimize:models": "bun scripts/optimize-models.ts",
     "optimize:photos": "bun scripts/optimize-photos.ts",
+    "optimize:videos": "bun scripts/optimize-videos.ts",
+    "icons": "bun scripts/make-icons.ts",
     "db:migrate": "bun scripts/db-migrate.ts"
   },
   "dependencies": {

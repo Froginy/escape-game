@@ -145,6 +145,15 @@
     "badge": "/photos/badge.9fa6fa49.webp",
     "copie-interro": "/photos/copie-interro.19e63903.webp",
     "indice-batteries": "/photos/indice-batteries.34765c9e.webp",
-    "post-trioux": "/photos/post-trioux.5eaa9f35.webp"
+    "logo": "/photos/logo.fa4e83b7.webp",
+    "post-trioux": "/photos/post-trioux.5eaa9f35.webp",
+    "sondage-cafe": "/photos/sondage-cafe.7f22a94e.webp"
+  },
+  "videos": {
+    "intro": {
+      "desktop": "/videos/intro.1f67e5c4.mp4",
+      "mobile": "/videos/intro-mobile.2c22d156.mp4",
+      "poster": "/videos/intro-poster.9c3bc090.webp"
+    }
   }
 }

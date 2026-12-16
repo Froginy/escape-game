@@ -28,6 +28,12 @@ export const PUZZLES: Record<PuzzleId, PuzzleConfig> = {
     prompt: "Réglez l'ouverture, puis déclenchez.",
     input: { kind: "text" },
   },
+  // Answered with the coffee machine of the hall (devices/CoffeeMachine).
+  cafe: {
+    title: "Machine à café",
+    prompt: "Choisissez votre boisson.",
+    input: { kind: "text" },
+  },
   coffre: {
     title: "Coffre-fort",
     prompt: "Six chiffres, dans le bon ordre.",

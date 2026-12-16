@@ -14,8 +14,9 @@ const lora = Lora({
 });
 
 export const metadata: Metadata = {
-  title: "Escape Game",
-  description: "Escape game jouable dans le navigateur, en 360° et en 3D.",
+  title: "LAOBIE",
+  description:
+    "LAOBIE, un escape game jouable dans le navigateur, en 360° et en 3D.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -10,7 +10,10 @@ import { ScannerView } from "./devices/ScannerView";
 import { TimetableView } from "./devices/TimetableView";
 import { ClueView } from "./ui/ClueView";
 import { CodeModal } from "./ui/CodeModal";
+import { DocumentView } from "./ui/DocumentView";
+import { HintPanel } from "./ui/HintPanel";
 import { Hud } from "./ui/Hud";
+import { IntroVideo } from "./ui/IntroVideo";
 import { ItemView } from "./ui/ItemView";
 import { Notebook } from "./ui/Notebook";
 import { NotebookGuide } from "./ui/NotebookGuide";
@@ -34,28 +37,52 @@ const InspectView = dynamic(() => import("./inspect/InspectView"), {
 // The laptop of room 102 (3D + its desktop): loaded when first opened.
 const MacWindow = dynamic(() => import("./mac/MacWindow"), { ssr: false });
 
+// A small item flying to the inventory (3D): loaded on the first pickup.
+const ItemFlight = dynamic(() => import("./flight/ItemFlight"), {
+  ssr: false,
+});
+
+// The coffee machine of the hall (3D): loaded when first opened.
+const CoffeeMachine = dynamic(() => import("./devices/coffee/CoffeeMachine"), {
+  ssr: false,
+});
+
+/** Starts or resumes the run; `onNone` when no run is open yet. */
+function run(input: { create: boolean }, onNone?: () => void) {
+  startRun(input)
+    .then((result) => {
+      if (!result.ok) {
+        window.location.assign("/connexion"); // session expired
+      } else if (!result.running) {
+        onNone?.();
+      } else {
+        useGameStore.getState().startClock(result.elapsedMs);
+        useGameStore.getState().setHints(result.hints);
+      }
+    })
+    .catch(() =>
+      useGameStore
+        .getState()
+        .showMessage(
+          "Le serveur ne répond pas : le chrono n'a pas démarré. Rechargez la page.",
+        ),
+    );
+}
+
 export default function Game() {
   const inspecting = useGameStore((s) => s.inspecting);
   const device = useGameStore((s) => s.device);
+  const flying = useGameStore((s) => s.flight !== null);
   const laptopOpen = useGameStore((s) => s.minigame === "robot");
   // Once opened, the laptop stays mounted (on, with the game's progress).
   const [laptopMounted, setLaptopMounted] = useState(false);
   if (laptopOpen && !laptopMounted) setLaptopMounted(true);
 
-  // The run's clock is the server's: start it, or resume it after a reload.
+  // The run's clock is the server's: resume it after a reload; a new run
+  // starts with the intro, and its clock once the intro is over.
+  const [intro, setIntro] = useState(false);
   useEffect(() => {
-    startRun()
-      .then((run) => {
-        if (run.ok) useGameStore.getState().startClock(run.elapsedMs);
-        else window.location.assign("/connexion"); // session expired
-      })
-      .catch(() =>
-        useGameStore
-          .getState()
-          .showMessage(
-            "Le serveur ne répond pas : le chrono n'a pas démarré. Rechargez la page.",
-          ),
-      );
+    run({ create: false }, () => setIntro(true));
   }, []);
 
   return (
@@ -65,15 +92,27 @@ export default function Game() {
       {inspecting && <InspectView objectId={inspecting} />}
       <CodeModal />
       <ClueView />
+      <DocumentView />
       <ItemView />
       <Notebook />
       <NotebookGuide />
+      <HintPanel />
       <OrderDialogue />
       {device === "appareil-photo" && <CameraView />}
       {device === "scanner" && <ScannerView />}
       {device === "telephone" && <PhoneView />}
       {device === "emploi-du-temps" && <TimetableView />}
+      {device === "machine-cafe" && <CoffeeMachine />}
       {laptopMounted && <MacWindow open={laptopOpen} />}
+      {flying && <ItemFlight />}
+      {intro && (
+        <IntroVideo
+          onDone={() => {
+            setIntro(false);
+            run({ create: true });
+          }}
+        />
+      )}
     </main>
   );
 }

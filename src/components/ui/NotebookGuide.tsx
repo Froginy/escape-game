@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { type ReactNode, useEffect, useState } from "react";
+import { MAX_HINTS } from "@/game/hints";
 import { useGameStore } from "@/game/store";
 import { CloseButton } from "./CloseButton";
 
@@ -69,6 +71,41 @@ function DigitClickIllustration() {
   );
 }
 
+/** The inventory, the notebook in it, clicked. */
+function InventoryIllustration() {
+  return (
+    <div className="panel-glass relative flex flex-col gap-2.5 p-3.5">
+      <p className="font-display text-[13px] leading-none font-bold tracking-[0.15em] text-cream">
+        INVENTAIRE
+      </p>
+      <div className="flex gap-2">
+        <span className="flex size-[52px] animate-[guide-outline_3s_ease-in-out_infinite] items-center justify-center rounded-lg border-2 border-gold bg-night/60 motion-reduce:animate-none">
+          <Image src="/ui/notebook.svg" alt="" width={30} height={30} />
+        </span>
+        {[1, 2, 3].map((i) => (
+          <span
+            key={i}
+            className="size-[52px] rounded-lg border border-gold/35 bg-night/60"
+          />
+        ))}
+      </div>
+      <svg
+        viewBox="0 0 16 22"
+        className="absolute top-[52px] left-[44px] w-4 drop-shadow"
+        aria-hidden="true"
+      >
+        <path
+          d="M1 1v17l4.5-4.2 3 6.7 3-1.4-3-6.5H15z"
+          fill="#fff"
+          stroke="#111"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
 /** The hint button of the HUD, as it looks. */
 function HintButtonIllustration() {
   return (
@@ -77,6 +114,9 @@ function HintButtonIllustration() {
         ?
       </span>
       <span className="text-[22px] tracking-[0.1em]">INDICE</span>
+      <span className="ml-1 flex size-7 items-center justify-center rounded-full border-2 border-gold bg-night font-sans text-[14px] text-gold">
+        {MAX_HINTS}
+      </span>
     </span>
   );
 }
@@ -116,13 +156,24 @@ const STEPS: { title: string; text: ReactNode; illustration: ReactNode }[] = [
     illustration: <DigitClickIllustration />,
   },
   {
+    title: "L'inventaire",
+    text: (
+      <>
+        Ce que vous ramassez s'y range, et{" "}
+        <strong className="text-gold">se clique</strong> : le carnet s'ouvre,
+        les autres objets se regardent. Les chiffres s'y notent dans l'ordre où
+        vous les trouvez ; le bon ordre, lui, reste à découvrir.
+      </>
+    ),
+    illustration: <InventoryIllustration />,
+  },
+  {
     title: "Le bouton Indice",
     text: (
       <>
-        Il ouvre le carnet à tout moment. Les chiffres s'y rangent dans l'ordre
-        où vous les trouvez ;{" "}
-        <strong className="text-gold">le bon ordre</strong>, lui, reste à
-        découvrir.
+        Bloqué ? Il vous souffle quoi faire ensuite. Vous n'avez droit qu'à{" "}
+        <strong className="text-gold">{MAX_HINTS} indices</strong> pour toute la
+        partie : gardez-les pour les vrais moments de doute.
       </>
     ),
     illustration: <HintButtonIllustration />,

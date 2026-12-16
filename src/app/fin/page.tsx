@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { type ReactNode, Suspense } from "react";
 import { CountUp } from "@/components/ui/CountUp";
+import { GameLogo } from "@/components/ui/GameLogo";
 import { Leaderboard } from "@/components/ui/Leaderboard";
 import { Timer } from "@/components/ui/Timer";
 import { formatDuration } from "@/game/time";
@@ -12,7 +13,7 @@ import { hasProof } from "@/server/proof";
 import { getPlayerResult } from "@/server/runs";
 
 export const metadata: Metadata = {
-  title: "Fin · Escape Game",
+  title: "Fin · LAOBIE",
 };
 
 /**
@@ -110,6 +111,10 @@ async function EndContent() {
           REJOUER
         </Link>
       </div>
+      <GameLogo
+        size={96}
+        className="animate-rise-in [animation-delay:3400ms]"
+      />
       <p className="text-center font-display text-lg font-semibold text-cream/80 sm:text-[22px]">
         Toutes les images de ce jeu sont nos propres créations · © 2026 Tous
         droits réservés

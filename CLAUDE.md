@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# Escape game web 360 + 3D
+# LAOBIE — escape game web 360 + 3D
 
 Escape game jouable dans le navigateur, inspiré des jeux à énigmes d'objets
 mécaniques. Les pièces sont des photos 360 équirectangulaires (Insta360 X3) dans
@@ -23,7 +23,7 @@ Hébergement Vercel Hobby : rester sous ~100 Go de bande passante par mois.
 ## Architecture
 
 ```
-src/app/page.tsx                 écran titre
+src/app/page.tsx                 écran titre (logo LAOBIE, l'amphi qui tourne lentement en fond, CSS seul)
 src/app/fin/page.tsx             écran de fin, réservé aux joueurs sortis (preuve serveur) : temps, rang, classement
 src/app/connexion/page.tsx       connexion / création de compte (AuthForm, appelle /api/auth)
 src/app/api/auth/[...all]/       route Better Auth (limite d'essais stockée en base)
@@ -42,13 +42,17 @@ src/app/actions/reveal-clue.ts   server action : chiffre d'un indice vu (tableau
 src/app/actions/focus-profile.ts server action : flou de l'appareil du studio pour chaque ouverture
 src/app/actions/timetable.ts     server action : ordre des cours clés de l'emploi du temps (CODE_ORDER)
 src/app/actions/escape.ts        server action : badgeur de la sortie (preuve du coffre → arrêt du chrono, preuve de sortie)
-src/app/actions/run.ts           server action : démarre ou reprend la partie (chrono serveur)
+src/app/actions/run.ts           server action : reprend la partie ouverte, ou la démarre après la cinématique (chrono serveur, indices déjà reçus)
+src/app/actions/hint.ts          server action : bouton Indice, 3 par partie (MAX_HINTS), comptés dans game_run.hints
+src/game/hints.ts                textes des indices (2 niveaux par étape, jamais de réponse) et choix selon la progression
 src/server/proof.ts              preuves de progression signées (cookies httpOnly) : coffre, sortie
 src/server/auth.ts, auth-options.ts  Better Auth (options partagées avec `bun run db:migrate`)
 src/server/runs.ts               parties chronométrées (table game_run) et classement (`use cache`, tag leaderboard)
 scripts/db-migrate.ts            crée/met à jour les tables (comptes + game_run)
-src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton, Notebook (carnet), NotebookGuide (tuto du carnet, à son ramassage), OrderDialogue (carnet complet + coffre vu → « trouver l'ordre »), ClueView
-src/components/devices/          vues plein écran d'appareils : CameraView (ouverture), ScannerView, PhoneView (QR), TimetableView, sons synthétisés
+src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton, Notebook (carnet), NotebookGuide (tuto du carnet, à son ramassage), OrderDialogue (carnet complet + coffre vu → « trouver l'ordre »), ClueView, DocumentView (feuille lue en gros plan)
+src/components/devices/          vues plein écran d'appareils : CameraView (ouverture), ScannerView, PhoneView (QR), TimetableView, coffee/ (machine à café 3D), sons synthétisés
+src/components/flight/           ItemFlight : un petit objet ramassé (badge du studio, clés) vole vers l'inventaire
+src/components/three/keys.ts     trousseau de clés en code (machine à café, vol)
 public/ui/                       icônes SVG exportées de Figma (thème « Serre Botanique », tokens dans globals.css)
 src/game/types.ts                vocabulaire : FLAGS, ITEM_IDS, OBJECT_IDS, PUZZLE_IDS, Condition…
 src/game/scenes.ts               graphe des scènes, validé par zod au chargement
@@ -61,7 +65,7 @@ src/game/assets.ts               URLs d'assets (manifeste, CDN, choix mobile/des
 src/game/assets-manifest.json    GÉNÉRÉ par les scripts : id logique → fichier hashé
 src/server/answers.ts            réponses + flags débloqués ('server-only', réponses dans PUZZLE_ANSWERS)
 src/server/clues.ts              chiffres des indices (CLUE_DIGITS), env-json.ts = lecture JSON d'env validée
-scripts/                         optimize-panos, optimize-models, optimize-photos (photos de détail, recadrages)
+scripts/                         optimize-panos, optimize-models, optimize-photos (photos de détail, recadrages, logo), optimize-videos (ffmpeg : 1080p, 720p mobile, poster), make-icons (`bun run icons` : favicon, icon, apple-icon depuis le logo)
 assets-src/                      sources brutes, ignorées par git (sauf README)
 photo/                           photos 360 originales déposées à la main, ignorées par git
 ```
@@ -72,7 +76,7 @@ Les scènes sont les vraies photos de l'IUT (`rdc-*` rez-de-chaussée, `e1-*` 1e
 reliées pour se déplacer. La partie démarre dans l'amphi, devant le tableau
 (`START_SCENE_ID`). Six chiffres ouvrent un coffre (bureau de Fatima, pas encore fait) ;
 chaque indice en donne un, noté dans le **carnet de route** (ramassé sur le bureau de
-l'amphi, ouvert par le bouton Indice). Le chiffre vient toujours du serveur
+l'amphi, ouvert d'un clic dans l'inventaire ; les objets de l'inventaire se cliquent). Le chiffre vient toujours du serveur
 (`revealClue`, `checkAnswer` → `clue`, `claimReward`), jamais du code client. Faits :
 batteries (tableau de la salle 105), robot (salle 102), ouverture (Canon 3D du studio :
 le flou de l'écran suit la molette, profil donné par `focusProfile`, et le
@@ -101,8 +105,25 @@ signée `coffre` (cookie httpOnly, `src/server/proof.ts`), le badgeur (`escapeDo
 cette preuve et pose `sortie`, et `/fin` redirige vers `/` sans `sortie` (taper l'URL ne
 suffit pas). Clé de signature : `GAME_SECRET` si défini, sinon dérivée des autres secrets.
 L'emploi du temps reprend la maquette `photo/edt.jpeg` en HTML (l'image
-elle-même n'est pas publiée : elle donne l'ordre) ; les couleurs suivent les créneaux. Lieux
-verrouillés et café → clé : pas encore faits. Le coffret (inspection
+elle-même n'est pas publiée : elle donne l'ordre) ; les couleurs suivent les créneaux.
+**Lieux verrouillés** : un lien peut porter `locked: { until, message }` (scenes.ts) ;
+tant que la condition est fausse, la flèche devient un cadenas (`/ui/lock.svg`,
+`.tour-arrow--locked`) et un clic affiche `message` sans changer de pièce
+(`PanoramaViewer` intercepte `setCurrentNode`). Studio (`rdc-couloir-studio` →
+`rdc-studio-entree`) : item `badge-studio`, posé (pano-object `badge-studio.ts`) sur le
+lavabo d'angle de `e1-toilettes-cabine`. Bureau (casiers et porte de la salle de pause →
+`rdc-bureau`) : item `cles-bureau`. **Clés** : la feuille `sondage-cafe` (plaque
+`screen` sur la vraie feuille de la table de `rdc-salle-pause`, gros plan
+`DocumentView`, `src/game/documents.ts`) donne les boissons préférées ; la machine à café
+du hall (marqueur `machine-cafe` → `devices/coffee/CoffeeMachine.tsx`, 3D en code :
+panneau des 18 boissons de `drinks.ts`, LCD, niche, gobelet, sons synthétisés) envoie
+l'id de la boisson à `checkAnswer("cafe")` ; la bonne (dans `PUZZLE_ANSWERS`, jamais
+dans le code) pose le flag `cles-tombees` et les clés (`three/keys.ts`) tombent dans le
+gobelet (petite simulation : gravité, rebonds) au lieu du café. **Vol vers
+l'inventaire** (`flight/ItemFlight.tsx`, items de `FLYING_ITEMS`) : l'objet reprend sa
+pose exacte dans le repère caméra (`lift()` des pano-objects, ou la caméra de la
+machine), vient devant le joueur, affiche son nom, plonge dans la case libre
+(`[data-inventory-slots]`), puis le ramassage s'exécute. Le coffret (inspection
 et version posée dans un pano), la clé et le cadenas `cadenas-b` (code `1234`) restent
 dans le code comme modèles, sans scène qui les utilise (README, « Contenu actuel »).
 
@@ -136,10 +157,17 @@ Ne jamais committer de vraie réponse, ni le code final du coffre.
 
 ## Comptes, chrono et classement
 
+**Cinématique d'introduction** (`IntroVideo`, vidéo `intro` de `assets-src/videos/`,
+`bun run optimize:videos`) : à l'ouverture de `/play` sans partie ouverte, plein écran,
+non zappable, l'amphi charge derrière ; si le navigateur refuse le son sans clic, un
+bouton « Commencer » le demande. Le chrono ne démarre qu'à la fin de la vidéo
+(`startRun({ create: true })`) ; recharger pendant la vidéo la relance. Une partie en
+cours (rechargement) n'a pas de cinématique.
+
 Un compte (e-mail + mot de passe, nom d'équipe affiché au classement, e-mail jamais
 affiché) est obligatoire pour jouer. Le chrono est celui de la base : `startRun` à
-l'ouverture du jeu crée la partie ou reprend celle en cours (recharger ne remet pas le
-chrono à zéro ; une partie ouverte depuis plus de 3 h est abandonnée), `escapeDoor`
+l'ouverture du jeu reprend la partie en cours, sinon la crée à la fin de la cinématique
+(recharger ne remet pas le chrono à zéro ; une partie ouverte depuis plus de 3 h est abandonnée), `escapeDoor`
 l'arrête si la preuve `coffre` date de cette partie. Classement : meilleur temps par
 équipe (top 10), mis en cache et rafraîchi par `updateTag` à chaque sortie.
 

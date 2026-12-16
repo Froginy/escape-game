@@ -8,18 +8,29 @@ export const FLAGS = [
   "double-fond-deverrouille",
   "cadenas-ouvert",
   "coffre-ouvert",
+  /** The coffee machine served Fatima's drink: her keys lie in the cup. */
+  "cles-tombees",
   /** The exit's badge reader accepted the badge: the game is won. */
   "sortie",
 ] as const;
 export type Flag = (typeof FLAGS)[number];
 
-export const ITEM_IDS = ["cle", "carnet", "copie-interro", "badge"] as const;
+export const ITEM_IDS = [
+  "cle",
+  "carnet",
+  "copie-interro",
+  "badge",
+  /** Opens the studio (toilets of the 1st floor, on the sink). */
+  "badge-studio",
+  /** Open Fatima's office (coffee machine of the hall). */
+  "cles-bureau",
+] as const;
 export type ItemId = (typeof ITEM_IDS)[number];
 
 export const OBJECT_IDS = ["coffret"] as const;
 export type ObjectId = (typeof OBJECT_IDS)[number];
 
-export const PUZZLE_IDS = ["cadenas-b", "ouverture", "coffre"] as const;
+export const PUZZLE_IDS = ["cadenas-b", "ouverture", "coffre", "cafe"] as const;
 export type PuzzleId = (typeof PUZZLE_IDS)[number];
 
 export const MINIGAME_IDS = ["robot"] as const;
@@ -39,12 +50,17 @@ export const CLUE_IDS = [
 ] as const;
 export type ClueId = (typeof CLUE_IDS)[number];
 
+/** Papers to read in close-up, without a digit (src/game/documents.ts). */
+export const DOCUMENT_IDS = ["sondage-cafe"] as const;
+export type DocumentId = (typeof DOCUMENT_IDS)[number];
+
 /** Devices of the rooms with their own close-up view (components/devices). */
 export const DEVICE_IDS = [
   "appareil-photo",
   "scanner",
   "telephone",
   "emploi-du-temps",
+  "machine-cafe",
 ] as const;
 export type DeviceId = (typeof DEVICE_IDS)[number];
 
@@ -56,6 +72,7 @@ export const PANO_MODEL_IDS = [
   "carnet",
   "coffre",
   "badgeuse",
+  "badge-studio",
 ] as const;
 export type PanoModelId = (typeof PANO_MODEL_IDS)[number];
 
@@ -79,6 +96,8 @@ export type MarkerAction =
   /** Shows the close-up photo of a clue and writes it in the notebook. */
   | { type: "clue"; clueId: ClueId }
   | { type: "device"; deviceId: DeviceId }
+  /** Close-up of a paper (DocumentView). */
+  | { type: "document"; documentId: DocumentId }
   /** Badge reader of the exit: with the badge, the server checks the safe was opened. */
   | { type: "exit" };
 
@@ -103,6 +122,11 @@ export type SceneMarker = Angle & {
 
 export type SceneLink = Angle & {
   to: string;
+  /**
+   * Locked door: a padlock instead of the arrow, and `message` on a click,
+   * until `until` holds (the badge, the keys…).
+   */
+  locked?: { until: Condition; message: string };
   /**
    * View on arrival in `to` (degrees, in `to`'s panorama). By default the
    * player faces away from the link back, i.e. keeps walking forward; set this

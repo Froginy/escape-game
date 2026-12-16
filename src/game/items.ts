@@ -9,6 +9,12 @@ export type ItemConfig = {
   photo?: string;
 };
 
+/** Items that fly from where they lay to the inventory (ItemFlight). */
+export const FLYING_ITEMS: ReadonlySet<ItemId> = new Set<ItemId>([
+  "badge-studio",
+  "cles-bureau",
+]);
+
 export const ITEMS: Record<ItemId, ItemConfig> = {
   cle: { name: "Petite clé dorée", icon: "/ui/key.svg" },
   carnet: {
@@ -21,6 +27,18 @@ export const ITEMS: Record<ItemId, ItemConfig> = {
     icon: "/ui/paper.svg",
     found:
       "Une copie d'interro. Pas de note visible à l'œil nu… Une machine saurait peut-être la lire.",
+  },
+  "badge-studio": {
+    name: "Badge du studio",
+    icon: "/ui/badge.svg",
+    found:
+      "Un badge « Accès studio », oublié sur le lavabo. La porte du studio ne devrait plus résister.",
+  },
+  "cles-bureau": {
+    name: "Clés du bureau",
+    icon: "/ui/keys.svg",
+    found:
+      "Les clés du bureau de Fatima, au fond du gobelet ! Elles sentent un peu la noisette.",
   },
   badge: {
     name: "Badge de F. Atmania",

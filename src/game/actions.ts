@@ -47,6 +47,9 @@ export function runMarkerAction(action: MarkerAction): void {
           `Vous avez trouvé : ${ITEMS[action.itemId].name}`,
       );
       break;
+    case "document":
+      store.openDocument(action.documentId);
+      break;
     case "message":
       store.showMessage(action.text);
       break;

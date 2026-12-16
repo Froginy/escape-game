@@ -35,6 +35,7 @@ export function OrderDialogue() {
       s.viewedItem !== null ||
       s.inspecting !== null ||
       s.guideOpen ||
+      s.hintOpen ||
       s.notebookOpen,
   );
   const [safeSeen, setSafeSeen] = useState(false);

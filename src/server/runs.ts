@@ -18,6 +18,25 @@ export const LEADERBOARD_TAG = "leaderboard";
  * progress proofs of an older run must then be cleared). A partial unique
  * index allows one open run per player, so a double start keeps one.
  */
+/**
+ * Elapsed time of the player's open run, or null when there is none (an
+ * abandoned one is dropped first). Does not start a run.
+ */
+export async function resumeRun(userId: string): Promise<number | null> {
+  await pool.query(
+    `DELETE FROM game_run
+      WHERE user_id = $1 AND finished_at IS NULL
+        AND started_at < now() - $2::interval`,
+    [userId, ABANDONED_AFTER],
+  );
+  const open = await pool.query<{ elapsed_ms: number }>(
+    `SELECT (extract(epoch FROM now() - started_at) * 1000)::int AS elapsed_ms
+       FROM game_run WHERE user_id = $1 AND finished_at IS NULL`,
+    [userId],
+  );
+  return open.rows[0]?.elapsed_ms ?? null;
+}
+
 export async function startOrResumeRun(
   userId: string,
 ): Promise<{ elapsedMs: number; created: boolean }> {
@@ -144,4 +163,33 @@ export async function getPlayerResult(
     rank: row.rank,
     escaped: row.escaped,
   };
+}
+
+/** Hints already given in the player's open run (none without a run). */
+export async function runHints(userId: string): Promise<string[]> {
+  const { rows } = await pool.query<{ hints: string[] }>(
+    `SELECT hints FROM game_run WHERE user_id = $1 AND finished_at IS NULL`,
+    [userId],
+  );
+  return rows[0]?.hints ?? [];
+}
+
+/**
+ * Gives a hint in the open run: once per hint, `max` per run. The check and
+ * the append are one statement, so two quick clicks cannot pass the limit.
+ * Returns the hints of the run after it, or null when refused.
+ */
+export async function addRunHint(
+  userId: string,
+  hint: string,
+  max: number,
+): Promise<string[] | null> {
+  const { rows } = await pool.query<{ hints: string[] }>(
+    `UPDATE game_run SET hints = array_append(hints, $2)
+      WHERE user_id = $1 AND finished_at IS NULL
+        AND cardinality(hints) < $3 AND NOT ($2 = ANY(hints))
+      RETURNING hints`,
+    [userId, hint, max],
+  );
+  return rows[0]?.hints ?? null;
 }

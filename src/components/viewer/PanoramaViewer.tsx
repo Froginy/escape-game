@@ -22,10 +22,13 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { runMarkerAction } from "@/game/actions";
 import { getPanoQuality, type PanoQuality, panoUrl } from "@/game/assets";
+import { primeAudio } from "@/game/audio";
+import { evaluate } from "@/game/conditions";
+import { FLYING_ITEMS } from "@/game/items";
 import { getScene, SCENES } from "@/game/scenes";
 import { type ScreenOrigin, setScreenOrigin } from "@/game/screen-origin";
 import { resolvePanorama, useGameStore, visibleMarkers } from "@/game/store";
-import type { SceneConfig, SceneMarker } from "@/game/types";
+import type { SceneConfig, SceneLink, SceneMarker } from "@/game/types";
 import { createPlacedObjects } from "./pano-objects";
 import { loadScreenTexture } from "./screen-image";
 
@@ -45,7 +48,39 @@ function createArrow(): HTMLElement {
   return button;
 }
 
+/** Locked door: a padlock in place of the arrow. */
+function createLock(): HTMLElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.innerHTML = '<img src="/ui/lock.svg" alt="Fermé à clé" />';
+  return button;
+}
+
 type Snapshot = ReturnType<typeof useGameStore.getState>;
+
+/** Whether a link is still locked (padlock, message on click). */
+function isLocked(link: SceneLink, state: Snapshot): boolean {
+  return !!link.locked && !evaluate(link.locked.until, state);
+}
+
+/** Lock state of a scene's links, to update the node when it changes. */
+function lockKey(scene: SceneConfig, state: Snapshot): string {
+  return scene.links.map((link) => (isLocked(link, state) ? 1 : 0)).join("");
+}
+
+function toLinks(scene: SceneConfig, state: Snapshot) {
+  return scene.links.map((link) => ({
+    nodeId: link.to,
+    position: { yaw: deg(link.yaw), pitch: deg(link.pitch) },
+    ...(isLocked(link, state) && {
+      arrowStyle: {
+        element: createLock,
+        className: "tour-arrow tour-arrow--locked",
+        size: { width: 68, height: 68 },
+      },
+    }),
+  }));
+}
 
 function toNode(
   scene: SceneConfig,
@@ -64,10 +99,7 @@ function toNode(
           roll: deg(correction.roll),
         }
       : undefined,
-    links: scene.links.map((link) => ({
-      nodeId: link.to,
-      position: { yaw: deg(link.yaw), pitch: deg(link.pitch) },
-    })),
+    links: toLinks(scene, state),
   };
 }
 
@@ -172,6 +204,26 @@ function createViewer(
   const markers = instance.getPlugin<MarkersPlugin>(MarkersPlugin);
   const tour = instance.getPlugin<VirtualTourPlugin>(VirtualTourPlugin);
 
+  // Every arrow click goes through setCurrentNode: a locked door stops there
+  // and says why (the plugin has no hook to cancel a link).
+  const goTo = tour.setCurrentNode.bind(tour);
+  tour.setCurrentNode = ((nodeId, options, fromLink) => {
+    const current = tour.getCurrentNode();
+    const link =
+      fromLink && current
+        ? getScene(current.id).links.find((l) => l.to === nodeId)
+        : undefined;
+    const state = useGameStore.getState();
+    if (link?.locked && isLocked(link, state)) {
+      state.showMessage(link.locked.message);
+      return Promise.resolve(false);
+    }
+    return goTo(nodeId, options, fromLink);
+  }) as typeof tour.setCurrentNode;
+  const locks = new Map(
+    SCENES.map((scene) => [scene.id, lockKey(scene, initial)]),
+  );
+
   /** Clicked marker (hotspot or image plaque). */
   function selectMarker(config: SceneMarker) {
     // A screen in the photo: remember where, its window starts from there.
@@ -196,7 +248,25 @@ function createViewer(
   }
 
   const placed = createPlacedObjects(instance, {
-    onObject: (config) => runMarkerAction(config.action),
+    onObject: (config, lift) => {
+      const { action } = config;
+      // A small item comes to the player before going in the inventory.
+      if (action.type === "pickup" && FLYING_ITEMS.has(action.itemId)) {
+        const lifted = lift();
+        const node = tour.getCurrentNode();
+        if (lifted && node) {
+          primeAudio();
+          const state = useGameStore.getState();
+          state.startFlight({
+            itemId: action.itemId,
+            ...lifted,
+            envUrl: panoUrl(resolvePanorama(getScene(node.id), state), quality),
+          });
+          return;
+        }
+      }
+      runMarkerAction(action);
+    },
     onScreen: selectMarker,
   });
   // The plaque images of every scene, small: ready before entering a room.
@@ -282,6 +352,14 @@ function createViewer(
           id: scene.id,
           panorama: panoUrl(panorama, quality),
         });
+      }
+    }
+    // Doors unlocked by the badge or the keys: arrows instead of padlocks.
+    for (const scene of SCENES) {
+      const key = lockKey(scene, state);
+      if (locks.get(scene.id) !== key) {
+        locks.set(scene.id, key);
+        tour.updateNode({ id: scene.id, links: toLinks(scene, state) });
       }
     }
     const node = tour.getCurrentNode();
