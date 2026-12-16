@@ -6,23 +6,32 @@ import {
   PUZZLE_IDS,
   type PuzzleId,
 } from "@/game/types";
-import { clueDigit } from "./clues";
+import { clueDigit, finalCode } from "./clues";
 import { envJson } from "./env-json";
 
 /**
  * What solving a puzzle gives: flags, and possibly the digit of a clue.
  * `demo`: accepted answers of the demo puzzles, kept in the code on purpose.
+ * `derived`: answer computed from other secrets (the safe: clue digits in
+ * the timetable order), when `PUZZLE_ANSWERS` has none.
  * Real answers come from the `PUZZLE_ANSWERS` environment variable (JSON,
  * puzzle id → accepted answers), never from the code: the repo is public.
  * This module must never reach the client bundle (`server-only`).
  */
 const PUZZLES: Record<
   PuzzleId,
-  { unlock: Flag[]; clue?: ClueId; demo?: string[] }
+  {
+    unlock: Flag[];
+    clue?: ClueId;
+    demo?: string[];
+    derived?: () => string | null;
+  }
 > = {
   "cadenas-b": { unlock: ["cadenas-ouvert"], demo: ["1234"] },
   // Studio camera: aperture that gives a sharp picture of the cone.
   ouverture: { unlock: [], clue: "ouverture" },
+  // Safe of Fatima's office: the six digits, in the timetable order.
+  coffre: { unlock: ["coffre-ouvert"], derived: finalCode },
 };
 
 const answers = envJson(
@@ -47,7 +56,13 @@ export type VerifyResult =
 
 /** Whether `answer` is one of the accepted answers of a puzzle. */
 export function isAccepted(puzzleId: PuzzleId, answer: string): boolean {
-  const accepted = answers()[puzzleId] ?? PUZZLES[puzzleId].demo ?? [];
+  const entry = PUZZLES[puzzleId];
+  const derived = entry.derived?.();
+  const accepted =
+    answers()[puzzleId] ??
+    (derived ? [derived] : undefined) ??
+    entry.demo ??
+    [];
   const given = normalizeAnswer(answer);
   return accepted.some((a) => normalizeAnswer(a) === given);
 }

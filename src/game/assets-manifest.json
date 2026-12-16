@@ -116,6 +116,14 @@
       "desktop": "/scenes/rdc-salle-003.2b02d52c.webp",
       "mobile": "/scenes/rdc-salle-003-mobile.18ce4473.webp"
     },
+    "rdc-salle-02f": {
+      "desktop": "/scenes/rdc-salle-02f.f6aaa818.webp",
+      "mobile": "/scenes/rdc-salle-02f-mobile.bb92f36f.webp"
+    },
+    "rdc-salle-02f-porte": {
+      "desktop": "/scenes/rdc-salle-02f-porte.d8da89cf.webp",
+      "mobile": "/scenes/rdc-salle-02f-porte-mobile.4f74bb43.webp"
+    },
     "rdc-salle-pause": {
       "desktop": "/scenes/rdc-salle-pause.f085de1b.webp",
       "mobile": "/scenes/rdc-salle-pause-mobile.1d2dd94b.webp"
@@ -131,8 +139,12 @@
   },
   "models": {},
   "photos": {
+    "affiche-bde": "/photos/affiche-bde.64fddf9f.webp",
+    "affiche-bde-mur": "/photos/affiche-bde-mur.dc85db42.webp",
     "appareil-arriere": "/photos/appareil-arriere.08b2f0b9.webp",
+    "badge": "/photos/badge.9fa6fa49.webp",
     "copie-interro": "/photos/copie-interro.19e63903.webp",
-    "indice-batteries": "/photos/indice-batteries.34765c9e.webp"
+    "indice-batteries": "/photos/indice-batteries.34765c9e.webp",
+    "post-trioux": "/photos/post-trioux.5eaa9f35.webp"
   }
 }

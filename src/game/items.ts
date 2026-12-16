@@ -5,6 +5,8 @@ export type ItemConfig = {
   icon: string;
   /** Message on pickup (default: "Vous avez trouvé : <name>") */
   found?: string;
+  /** Photo id: shown on pickup and on a click in the inventory (ItemView). */
+  photo?: string;
 };
 
 export const ITEMS: Record<ItemId, ItemConfig> = {
@@ -12,13 +14,19 @@ export const ITEMS: Record<ItemId, ItemConfig> = {
   carnet: {
     name: "Carnet de route",
     icon: "/ui/notebook.svg",
-    found:
-      "Un carnet de route, vierge. Chaque indice trouvé s'y notera : ouvrez-le avec le bouton Indice.",
+    // No "found" message: picking it up opens NotebookGuide.
   },
   "copie-interro": {
     name: "Copie d'interro",
     icon: "/ui/paper.svg",
     found:
       "Une copie d'interro. Pas de note visible à l'œil nu… Une machine saurait peut-être la lire.",
+  },
+  badge: {
+    name: "Badge de F. Atmania",
+    icon: "/ui/badge.svg",
+    photo: "badge",
+    found:
+      "Le badge de F. Atmania ! Avec ça, la porte côté Crous devrait enfin s'ouvrir.",
   },
 };

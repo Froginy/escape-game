@@ -3,27 +3,29 @@
 import { useEffect, useState } from "react";
 import { getScene } from "@/game/scenes";
 import { useGameStore } from "@/game/store";
+import { formatDuration } from "@/game/time";
 import { Inventory } from "./Inventory";
 import { Timer } from "./Timer";
 
 const MESSAGE_DURATION_MS = 3500;
 
+/** The run's clock, started by the server (startRun) and stopped at the exit. */
 function ElapsedTimer() {
-  const [seconds, setSeconds] = useState(0);
+  const startedAt = useGameStore((s) => s.runStartedAt);
+  const finalMs = useGameStore((s) => s.runDurationMs);
+  // Read the clock in the effect only: never during the prerender.
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
-    const start = Date.now();
-    const timer = setInterval(
-      () => setSeconds(Math.floor((Date.now() - start) / 1000)),
-      1000,
-    );
+    if (startedAt === null || finalMs !== null) return;
+    const tick = () => setElapsed(Date.now() - startedAt);
+    tick();
+    const timer = setInterval(tick, 250);
     return () => clearInterval(timer);
-  }, []);
+  }, [startedAt, finalMs]);
 
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return (
-    <Timer time={`${pad(Math.floor(seconds / 60))}:${pad(seconds % 60)}`} />
-  );
+  const ms = finalMs ?? elapsed;
+  return <Timer time={formatDuration(ms)} />;
 }
 
 export function Hud() {

@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { AccountBar } from "@/components/account/AccountBar";
 import { Leaderboard } from "@/components/ui/Leaderboard";
 
 /** Background tiles, row by row: [flex grow, gradient]. To be replaced by photos of the places. */
@@ -51,15 +53,28 @@ export default function Home() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%,rgb(12_33_26/0.55),rgb(12_33_26/0.85))]" />
       </div>
 
+      <Suspense>
+        <AccountBar />
+      </Suspense>
+
+      {/* Without an account, /play sends to the sign-in page (src/proxy.ts). */}
       <Link
         href="/play"
         aria-label="Jouer"
-        className="flex size-[140px] shrink-0 items-center justify-center rounded-full bg-gold shadow-[0_0_36px_rgb(207_174_104/0.6)] transition-shadow hover:shadow-[0_0_64px_rgb(207_174_104/0.9)]"
+        className="animate-pop-in flex size-[140px] shrink-0 items-center justify-center rounded-full bg-gold shadow-[0_0_36px_rgb(207_174_104/0.6)] transition-shadow hover:shadow-[0_0_64px_rgb(207_174_104/0.9)]"
       >
-        <Image src="/ui/play.svg" alt="" width={60} height={60} />
+        <span className="animate-glow flex size-full items-center justify-center rounded-full">
+          <Image src="/ui/play.svg" alt="" width={60} height={60} />
+        </span>
       </Link>
-      <Image src="/ui/ornament.svg" alt="" width={316} height={8} />
-      <Leaderboard />
+      <Image
+        src="/ui/ornament.svg"
+        alt=""
+        width={316}
+        height={8}
+        className="animate-rise-in [animation-delay:200ms]"
+      />
+      <Leaderboard delayMs={300} />
     </main>
   );
 }

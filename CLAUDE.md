@@ -16,18 +16,23 @@ Hébergement Vercel Hobby : rester sous ~100 Go de bande passante par mois.
 - Vue 360 : Photo Sphere Viewer 5 (`core`, `markers-plugin`, `virtual-tour-plugin`)
 - 3D : three, @react-three/fiber, @react-three/drei (`CameraControls`, `ContactShadows`, `Environment`)
 - État : zustand · Animations : gsap · Validation : zod
+- Comptes et chrono : Better Auth (e-mail + mot de passe) sur Postgres Neon (Vercel
+  Marketplace, driver `@neondatabase/serverless` en WebSocket, port 443)
 - Assets : sharp, @gltf-transform (core, functions, extensions, cli), meshoptimizer
 
 ## Architecture
 
 ```
 src/app/page.tsx                 écran titre
-src/app/fin/page.tsx             écran de fin (temps et classement factices, pas encore relié au jeu)
+src/app/fin/page.tsx             écran de fin, réservé aux joueurs sortis (preuve serveur) : temps, rang, classement
+src/app/connexion/page.tsx       connexion / création de compte (AuthForm, appelle /api/auth)
+src/app/api/auth/[...all]/       route Better Auth (limite d'essais stockée en base)
+src/proxy.ts                     /play sans cookie de session → /connexion (vraie vérif dans les actions)
 src/app/play/page.tsx            le jeu (page statique qui rend <Game/>)
 src/app/actions/check-answer.ts  server action : valide une réponse → { ok, unlock }
 src/components/Game.tsx          assemble viewer + HUD + inspection + modales (dynamic ssr:false)
 src/components/viewer/           PanoramaViewer (PSV), EditModeOverlay (?edit=1, dev)
-src/components/viewer/pano-objects/  objets 3D posés dans le panorama (three.js pur, registre id → fabrique)
+src/components/viewer/pano-objects/  objets 3D posés dans le panorama (three.js pur, registre id → fabrique), outline.ts = liseré doré des objets cliquables
 src/components/three/            code three.js partagé : env-texture (éclairage depuis le pano), wood (textures bois procédurales)
 src/components/inspect/          InspectView (Canvas R3F), Padlock (cadenas 3D des énigmes) + models/ (registre id → composant)
 src/components/robot/            mini-jeu « Mission Robot » (RobotGame, niveaux dans levels.ts, simulate.ts = rejeu pur, aussi côté serveur)
@@ -35,8 +40,15 @@ src/components/mac/              MacBook 3D (three.js en code) qui décolle de l
 src/app/actions/claim-reward.ts  server action : rejoue les programmes du robot → chiffre d'indice « robot »
 src/app/actions/reveal-clue.ts   server action : chiffre d'un indice vu (tableau, copie scannée)
 src/app/actions/focus-profile.ts server action : flou de l'appareil du studio pour chaque ouverture
-src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton, Notebook (carnet), ClueView
-src/components/devices/          vues plein écran d'appareils : CameraView (ouverture), ScannerView, sons synthétisés
+src/app/actions/timetable.ts     server action : ordre des cours clés de l'emploi du temps (CODE_ORDER)
+src/app/actions/escape.ts        server action : badgeur de la sortie (preuve du coffre → arrêt du chrono, preuve de sortie)
+src/app/actions/run.ts           server action : démarre ou reprend la partie (chrono serveur)
+src/server/proof.ts              preuves de progression signées (cookies httpOnly) : coffre, sortie
+src/server/auth.ts, auth-options.ts  Better Auth (options partagées avec `bun run db:migrate`)
+src/server/runs.ts               parties chronométrées (table game_run) et classement (`use cache`, tag leaderboard)
+scripts/db-migrate.ts            crée/met à jour les tables (comptes + game_run)
+src/components/ui/               Hud, Inventory, CodeModal, Timer, Leaderboard, CloseButton, Notebook (carnet), NotebookGuide (tuto du carnet, à son ramassage), OrderDialogue (carnet complet + coffre vu → « trouver l'ordre »), ClueView
+src/components/devices/          vues plein écran d'appareils : CameraView (ouverture), ScannerView, PhoneView (QR), TimetableView, sons synthétisés
 public/ui/                       icônes SVG exportées de Figma (thème « Serre Botanique », tokens dans globals.css)
 src/game/types.ts                vocabulaire : FLAGS, ITEM_IDS, OBJECT_IDS, PUZZLE_IDS, Condition…
 src/game/scenes.ts               graphe des scènes, validé par zod au chargement
@@ -65,8 +77,32 @@ l'amphi, ouvert par le bouton Indice). Le chiffre vient toujours du serveur
 batteries (tableau de la salle 105), robot (salle 102), ouverture (Canon 3D du studio :
 le flou de l'écran suit la molette, profil donné par `focusProfile`, et le
 déclenchement valide l'ouverture via `PUZZLE_ANSWERS`), interro
-(copie ramassée en salle 003, scannée en salle de pause). Lieux verrouillés et badge :
-à la fin. Le coffret (inspection
+(copie ramassée en salle 003, scannée en salle de pause), affiche du BDE (couloir
+multimédia, plaquée par-dessus une vraie affiche, aussi vue de loin depuis le hall et
+« Hall, toilettes » : marqueurs `hotspot: false`, plaque seule mais cliquable), post de M. Trioux (salle 002F, porte du couloir
+multimédia : la photo `post-trioux` projetée sur le panneau droit du tableau blanc de
+`rdc-salle-02f`, plaque `screen` avec `opacity` < 1 ; depuis `rdc-salle-02f-porte`, la
+porte ouverte cache ce panneau). Pour l'affiche et le post, le chiffre n'est noté qu'au clic **sur le
+chiffre** dans le gros plan (`spot` de `clues.ts`, fractions de la photo ; `ClueView`).
+L'ordre des chiffres : QR code (porte du local électrique, `rdc-acces-secretariat`) →
+téléphone (`PhoneView`, profil de F. Atmania redessiné en HTML) → emploi du temps de la vitrine des casiers
+(`TimetableView`, ordre servi par `timetable()` depuis `CODE_ORDER`, puis recopié dans
+le carnet). Le jeu ne dit jamais en clair que l'emploi du temps donne l'ordre : la
+réflexion sous la feuille se précise avec le nombre d'indices trouvés, et quand les six
+sont notés **et** que le coffre a été vu (scène avec l'objet `coffre`), `OrderDialogue`
+annonce qu'il reste à trouver l'ordre, une seule fois. Le coffre (`pano-objects/coffre.ts`, table en bois de `rdc-bureau-2`, même pièce que
+`rdc-bureau`, derrière le bureau de Fatima) se
+valide avec `finalCode()` = chiffres de `CLUE_DIGITS` dans l'ordre de `CODE_ORDER` ;
+ouvert (flag `coffre-ouvert`), un clic dessus ramasse le badge (`actions.ts`), montré en
+grand (`ItemView`, champ `photo` d'un item). **Sortie** : badgeur 3D
+(`pano-objects/badgeuse.ts`) à droite de la porte vitrée (`rdc-porte-vitree`), action
+`{ type: "exit" }`. C'est le serveur qui décide : accepter le code du coffre pose la preuve
+signée `coffre` (cookie httpOnly, `src/server/proof.ts`), le badgeur (`escapeDoor`) exige
+cette preuve et pose `sortie`, et `/fin` redirige vers `/` sans `sortie` (taper l'URL ne
+suffit pas). Clé de signature : `GAME_SECRET` si défini, sinon dérivée des autres secrets.
+L'emploi du temps reprend la maquette `photo/edt.jpeg` en HTML (l'image
+elle-même n'est pas publiée : elle donne l'ordre) ; les couleurs suivent les créneaux. Lieux
+verrouillés et café → clé : pas encore faits. Le coffret (inspection
 et version posée dans un pano), la clé et le cadenas `cadenas-b` (code `1234`) restent
 dans le code comme modèles, sans scène qui les utilise (README, « Contenu actuel »).
 
@@ -80,16 +116,41 @@ salle s'assombrit, démarre la 1ʳᵉ fois (logo, son synthétisé, 2 s) puis mo
 l'app BlocBot contient le jeu du robot. À la victoire, `claimReward` rejoue les programmes
 côté serveur et le code s'ouvre dans `code.txt`. Fermer le repose sur la table. Pour une
 autre énigme sur ordinateur : une nouvelle entrée `DesktopApp` (nom, icône, contenu).
-Le champ `screen` d'un marqueur plaque une image sur un écran de la photo (4 coins en degrés).
+Le champ `screen` d'un marqueur plaque une image sur un écran de la photo (4 coins en degrés,
+haut-gauche, haut-droit, bas-droit, bas-gauche). Ces plaques ne passent pas par le plugin de
+marqueurs (il les effacerait d'un coup au clic sur une flèche) : `screen-image.ts` les dessine
+avec les objets 3D du pano (même fondu), 4 coins ramenés dans un même plan (perspective
+exacte, sinon l'image se plie sur la diagonale) ; seul le rond (hotspot) reste un marqueur PSV.
+Mesurer les coins sur la photo ; un bord vertical (affiche, feuille) a **le même yaw en haut
+et en bas**.
 
 ## Repo public : attention aux réponses
 
 Le repo GitHub est **public**. `server-only` garde les réponses hors du bundle client,
 mais le code serveur reste lisible sur GitHub : les vraies réponses et chiffres sont
 dans des variables d'environnement JSON (Vercel, `.env.local` non commité en dev) :
-`PUZZLE_ANSWERS` (réponses acceptées par énigme, `answers.ts`) et `CLUE_DIGITS`
-(chiffre de chaque indice, `clues.ts`). `.env.example` n'a que des valeurs factices.
+`PUZZLE_ANSWERS` (réponses acceptées par énigme, `answers.ts`), `CLUE_DIGITS`
+(chiffre de chaque indice, `clues.ts`) et `CODE_ORDER` (ordre des six indices dans le
+code du coffre, `clues.ts`). `.env.example` n'a que des valeurs factices.
 Ne jamais committer de vraie réponse, ni le code final du coffre.
+
+## Comptes, chrono et classement
+
+Un compte (e-mail + mot de passe, nom d'équipe affiché au classement, e-mail jamais
+affiché) est obligatoire pour jouer. Le chrono est celui de la base : `startRun` à
+l'ouverture du jeu crée la partie ou reprend celle en cours (recharger ne remet pas le
+chrono à zéro ; une partie ouverte depuis plus de 3 h est abandonnée), `escapeDoor`
+l'arrête si la preuve `coffre` date de cette partie. Classement : meilleur temps par
+équipe (top 10), mis en cache et rafraîchi par `updateTag` à chaque sortie.
+
+- **Une seule base** pour dev, preview et production (Neon via Vercel) : un compte de
+  test créé en local apparaît au classement en ligne. Le supprimer ensuite
+  (`DELETE FROM "user" WHERE email = …`, les parties suivent en cascade).
+- Le port 5432 peut être bloqué (réseau de l'école) : d'où le driver Neon en WebSocket.
+- **`vercel env pull` écrase `.env.local`** avec les valeurs « Development » de Vercel,
+  qui ne sont pas les vrais secrets du jeu : sauvegarder `.env.local` avant, ou
+  recopier seulement `DATABASE_URL`/`DATABASE_URL_UNPOOLED`.
+- Nouvelle table ou plugin Better Auth : `bun run db:migrate` (idempotent).
 
 ## Conventions
 
@@ -197,6 +258,16 @@ cliquable directement, sans marqueur :
    dans le shader, sinon ils sortent trop sombres. Le pano sert aussi d'environment map
    (`loadEnvTexture`) pour la lumière diffuse et les reflets. Les ombres sont activées
    sur le renderer de PSV via `setCustomRenderer` (`pano-objects/index.ts`).
+6. Objets cliquables : liseré doré (`outline.ts`, OutlinePass de three branché sur le
+   renderer de PSV) qui respire toutes les 3 s, net au survol ; rendu direct (sans
+   post-traitement) le reste du temps. L'ombre de contact (`createContactShadow`) en est
+   exclue (`userData.noOutline`).
+7. Changement de pièce : les objets de la pièce suivante sont créés dès que sa photo est
+   chargée (`panorama-loaded`, environment map tirée de l'image déjà décodée par PSV),
+   puis apparaissent en fondu **avec** la photo (tournés comme elle pendant le fondu) ;
+   ceux de l'ancienne pièce disparaissent en fondu (plaques `screen` comprises). Leurs matériaux sont donc
+   `transparent` dès la création (le basculer plus tard recompilerait les shaders) et
+   leurs groupes ont `renderOrder = 1`, pour être dessinés après la photo qui apparaît.
 
 ## Ajouter une énigme
 

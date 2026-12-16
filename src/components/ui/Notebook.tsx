@@ -5,6 +5,7 @@ import { photoUrl } from "@/game/assets";
 import { CLUES, CODE_LENGTH } from "@/game/clues";
 import { useGameStore } from "@/game/store";
 import { CLUE_IDS } from "@/game/types";
+import { BlocBotIcon } from "../mac/icons";
 import { CloseButton } from "./CloseButton";
 
 const INK = "#24324a";
@@ -28,11 +29,15 @@ export function Notebook() {
   const close = useGameStore((s) => s.closeNotebook);
   const clues = useGameStore((s) => s.clues);
   const openClue = useGameStore((s) => s.openClue);
+  const timetable = useGameStore((s) => s.timetable);
+  const openDevice = useGameStore((s) => s.openDevice);
+  const openGuide = useGameStore((s) => s.openGuide);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      // The guide, opened from here, closes first.
+      if (e.key === "Escape" && !useGameStore.getState().guideOpen) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -70,6 +75,13 @@ export function Notebook() {
             <p className="mt-1 text-[15px] opacity-75">
               Six chiffres ouvrent le coffre. Chaque indice en donne un.
             </p>
+            <button
+              type="button"
+              onClick={openGuide}
+              className="mt-1 cursor-pointer text-[14px] underline decoration-dotted underline-offset-4 opacity-70 hover:opacity-100"
+            >
+              Comment ça marche ?
+            </button>
           </header>
 
           <div>
@@ -97,6 +109,17 @@ export function Notebook() {
               découvrir.
             </p>
           </div>
+
+          {timetable && (
+            <button
+              type="button"
+              onClick={() => openDevice("emploi-du-temps")}
+              className="self-start cursor-pointer border-b-2 border-dashed border-current/40 font-display text-lg font-semibold hover:border-current"
+              style={{ color: RED_INK }}
+            >
+              ✎ Recopié : l'emploi du temps des casiers
+            </button>
+          )}
         </section>
 
         <section
@@ -130,6 +153,10 @@ export function Notebook() {
                           className="size-full object-cover"
                         />
                       </button>
+                    ) : clue.icon === "blocbot" ? (
+                      <span className="flex size-16 shrink-0 items-center justify-center rounded-sm border-4 border-white bg-white shadow-md">
+                        <BlocBotIcon size={48} />
+                      </span>
                     ) : (
                       <span className="flex size-16 shrink-0 items-center justify-center rounded-sm border-2 border-dashed border-current/30 font-display text-2xl opacity-60">
                         ✎

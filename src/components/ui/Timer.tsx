@@ -1,6 +1,7 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 
-export function Timer({ time }: { time: string }) {
+export function Timer({ time }: { time: ReactNode }) {
   return (
     <div
       role="timer"

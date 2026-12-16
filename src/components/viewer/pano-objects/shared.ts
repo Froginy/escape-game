@@ -157,6 +157,8 @@ export function createContactShadow(
   mesh.rotation.x = -Math.PI / 2;
   mesh.position.y = 0.001;
   mesh.renderOrder = -1;
+  // A shadow on the table, not part of the object: never outlined.
+  mesh.userData.noOutline = true;
   return mesh;
 }
 

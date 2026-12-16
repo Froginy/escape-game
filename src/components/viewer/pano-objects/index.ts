@@ -1,26 +1,40 @@
 import type { events, Tooltip, Viewer } from "@photo-sphere-viewer/core";
 import {
+  type BufferGeometry,
   CircleGeometry,
   DirectionalLight,
   Group,
   HemisphereLight,
+  Light,
+  type Material,
   Mesh,
+  type MeshBasicMaterial,
   Object3D,
   ShadowMaterial,
   Vector3,
   VSMShadowMap,
 } from "three";
-import { loadEnvTexture } from "@/components/three/env-texture";
+import { envTextureFrom, loadEnvTexture } from "@/components/three/env-texture";
+import { visibleMarkers } from "@/game/store";
 import type {
   GameStateSnapshot,
   PanoModelId,
   PlacedObject,
   SceneConfig,
   SceneLight,
+  SceneMarker,
 } from "@/game/types";
+import {
+  createScreenMesh,
+  loadScreenTexture,
+  screenTexture,
+} from "../screen-image";
+import { createBadgeuse } from "./badgeuse";
 import { createCanon } from "./canon";
 import { createCarnet } from "./carnet";
+import { createCoffre } from "./coffre";
 import { createCoffret } from "./coffret";
+import { createOutlineRenderer, type OutlineRenderer } from "./outline";
 import { createScanner } from "./scanner";
 import type { PanoObject } from "./shared";
 
@@ -30,13 +44,32 @@ const PANO_OBJECTS: Record<PanoModelId, () => PanoObject> = {
   "appareil-photo": createCanon,
   scanner: createScanner,
   carnet: createCarnet,
+  coffre: createCoffre,
+  badgeuse: createBadgeuse,
 };
 
 /** userData key marking meshes PSV should report enter/leave/click for. */
 const USER_DATA_KEY = "placedObject";
 
 type Rig = { group: Group; fill: HemisphereLight; dispose: () => void };
-type Entry = { config: PlacedObject; object: PanoObject; rig: Rig };
+type Entry = {
+  config: PlacedObject;
+  object: PanoObject;
+  rig: Rig;
+  /** Its meshes to outline (not its contact shadow) */
+  outline: Object3D[];
+};
+type Plaque = Mesh<BufferGeometry, MeshBasicMaterial>;
+/** What the pointer can hover and click: an object or an image plaque. */
+type Pickable = {
+  label: string;
+  /** Meshes outlined while hovered (the objects; not the plaques) */
+  outline?: Object3D[];
+  setHovered: (hovered: boolean) => void;
+  select: () => void;
+};
+/** Game state the objects and plaques depend on. */
+type PanoState = GameStateSnapshot & Parameters<typeof visibleMarkers>[1];
 
 const deg = (d = 0) => (d * Math.PI) / 180;
 
@@ -44,6 +77,18 @@ const deg = (d = 0) => (d * Math.PI) / 180;
 const DIRECT_INTENSITY = 1;
 /** Half size (m) of the area covered by each shadow map, around the object. */
 const SHADOW_AREA = 0.45;
+/**
+ * Outline of the clickable objects (OutlinePass edge strength): they breathe
+ * together, a soft swell every PULSE_MS, and the hovered one gets a clear
+ * outline. Without animations (prefers-reduced-motion): a steady faint one.
+ */
+const PULSE_MS = 3000;
+const PULSE_PEAK = 3.2;
+/** Share of the period spent swelling; the rest is still (no rendering). */
+const PULSE_SHARE = 0.6;
+const HOVER_OUTLINE = 4;
+const STEADY_OUTLINE = 1.2;
+
 /** Typical height (m) of a placed object: sets how wide the penumbra gets. */
 const OCCLUDER_HEIGHT = 0.15;
 /** VSM blur radius (texels) aimed for; the map resolution adapts to it. */
@@ -192,16 +237,65 @@ function place(root: Object3D, config: PlacedObject, viewer: Viewer): void {
 }
 
 /**
- * Shows the scene's `placedObjects` in the viewer: hover highlight + tooltip,
- * click → `onSelect`. Call `show` when a node is displayed, `update` when the
- * game state changes.
+ * Prepares a group for fading: every material becomes "transparent" once and
+ * for all (toggling it later would recompile shaders mid-fade: a hitch), with
+ * its own opacity kept as the full value. Lights fade too, so the two rooms'
+ * lamps do not add up during the cross-fade.
+ */
+function prepareFade(group: Group): void {
+  group.traverse((node) => {
+    if (node instanceof Light) {
+      node.userData.fullIntensity ??= node.intensity;
+      return;
+    }
+    if (!(node instanceof Mesh)) return;
+    const materials = Array.isArray(node.material)
+      ? node.material
+      : [node.material];
+    for (const material of materials as Material[]) {
+      if (material.userData.fullOpacity === undefined) {
+        material.userData.fullOpacity = material.opacity;
+        material.transparent = true;
+      }
+    }
+  });
+}
+
+/** Kept visible at 0: still rendered, so its shaders compile before the fade. */
+function setOpacity(group: Group, value: number): void {
+  group.traverse((node) => {
+    if (node instanceof Light) {
+      if (node.userData.fullIntensity !== undefined) {
+        node.intensity = node.userData.fullIntensity * value;
+      }
+      return;
+    }
+    if (!(node instanceof Mesh)) return;
+    const materials = Array.isArray(node.material)
+      ? node.material
+      : [node.material];
+    for (const material of materials as Material[]) {
+      if (material.userData.fullOpacity !== undefined) {
+        material.opacity = material.userData.fullOpacity * value;
+      }
+    }
+  });
+}
+
+/**
+ * Shows the scene's `placedObjects` and the image plaques of its markers
+ * (`screen`) in the viewer: hover highlight + tooltip, click → `onObject` /
+ * `onScreen`. Call `show` when a panorama is loaded, `update` when the game
+ * state changes.
  */
 export function createPlacedObjects(
   viewer: Viewer,
-  onSelect: (config: PlacedObject) => void,
+  handlers: {
+    onObject: (config: PlacedObject) => void;
+    onScreen: (marker: SceneMarker) => void;
+  },
 ) {
-  let entries: Entry[] = [];
-  let hovered: Entry | null = null;
+  let hovered: Pickable | null = null;
   let tooltip: Tooltip | null = null;
   let generation = 0;
 
@@ -209,18 +303,23 @@ export function createPlacedObjects(
 
   // Soft shadows (VSM: blurred, unlike PCF's few noisy samples). The panorama
   // itself uses basic materials and is not affected.
+  // The outline of the clickable objects is drawn over the render (outline.ts).
+  let outliner: OutlineRenderer | null = null;
   viewer.renderer.setCustomRenderer((renderer) => {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = VSMShadowMap;
-    return { render: (scene, camera) => renderer.render(scene, camera) };
+    outliner?.dispose();
+    const created = createOutlineRenderer(renderer);
+    outliner = created;
+    return { render: (scene, camera) => created.render(scene, camera) };
   });
 
-  const entryOf = (object: Object3D): Entry | undefined =>
-    object.userData[USER_DATA_KEY] as Entry | undefined;
+  const pickOf = (object: Object3D): Pickable | undefined =>
+    object.userData[USER_DATA_KEY] as Pickable | undefined;
 
   const unhover = () => {
     if (!hovered) return;
-    hovered.object.setHovered(false);
+    hovered.setHovered(false);
     hovered = null;
     tooltip?.hide();
     tooltip = null;
@@ -230,14 +329,14 @@ export function createPlacedObjects(
 
   const onEnter = (e: events.ObjectEnterEvent) => {
     if (e.userDataKey !== USER_DATA_KEY) return;
-    const entry = entryOf(e.object);
-    if (!entry) return;
+    const pick = pickOf(e.object);
+    if (!pick) return;
     unhover();
-    hovered = entry;
-    entry.object.setHovered(true);
+    hovered = pick;
+    pick.setHovered(true);
     viewer.setCursor("pointer");
     tooltip = viewer.createTooltip({
-      content: entry.config.label,
+      content: pick.label,
       left: e.viewerPoint.x,
       top: e.viewerPoint.y - 12,
       position: ["top", "center"],
@@ -261,39 +360,224 @@ export function createPlacedObjects(
   const onClick = (e: events.ClickEvent) => {
     if (e.data.rightclick) return;
     for (const object of e.data.objects) {
-      const entry = entryOf(object);
-      if (entry) {
+      const pick = pickOf(object);
+      if (pick) {
         unhover();
-        onSelect(entry.config);
+        pick.select();
         return;
       }
     }
   };
+
+  // Outlines: the hovered object, otherwise every object of the room once
+  // its fade is over, breathing (a swell, then a still moment). Renders again only when they change.
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let outlineFrame = 0;
+  let shown: Object3D[] = [];
+  let shownStrength = 0;
+  const tickOutline = (now: number) => {
+    outlineFrame = requestAnimationFrame(tickOutline);
+    let objects: Object3D[] = [];
+    let strength = 0;
+    if (hovered?.outline) {
+      objects = hovered.outline;
+      strength = HOVER_OUTLINE;
+    } else if (current && !leaving && current.opacity >= 1) {
+      objects = current.entries.flatMap((entry) => entry.outline);
+      const phase = (now % PULSE_MS) / PULSE_MS;
+      strength = still.matches
+        ? STEADY_OUTLINE
+        : phase < PULSE_SHARE
+          ? PULSE_PEAK * Math.sin((phase / PULSE_SHARE) * Math.PI) ** 2
+          : 0;
+    }
+    const same =
+      objects.length === shown.length &&
+      objects.every((object, i) => object === shown[i]);
+    if (same && Math.abs(strength - shownStrength) < 0.01) return;
+    shown = objects;
+    shownStrength = strength;
+    outliner?.set(objects, strength);
+    viewer.needsUpdate();
+  };
+  outlineFrame = requestAnimationFrame(tickOutline);
 
   viewer.addEventListener("enter-object", onEnter);
   viewer.addEventListener("hover-object", onHover);
   viewer.addEventListener("leave-object", onLeave);
   viewer.addEventListener("click", onClick);
 
-  const clear = () => {
-    generation++;
-    unhover();
-    for (const { object, rig } of entries) {
-      viewer.renderer.removeObject(object.root);
-      viewer.renderer.removeObject(rig.group);
+  /**
+   * Objects and plaques of one panorama, in one group (turned during a
+   * cross-fade). `opacity`: where its fade is.
+   */
+  type Batch = {
+    scene: SceneConfig;
+    group: Group;
+    entries: Entry[];
+    plaques: Map<string, Plaque>;
+    opacity: number;
+  };
+  let current: Batch | null = null;
+  /** The previous panorama's objects, fading out. */
+  let leaving: Batch | null = null;
+  let fadeFrame = 0;
+
+  const fade = (batch: Batch | null, value: number) => {
+    if (!batch) return;
+    batch.opacity = value;
+    setOpacity(batch.group, value);
+  };
+
+  /** The texture stays: shared by every plaque of the same image. */
+  const disposePlaque = (plaque: Plaque) => {
+    plaque.userData.disposed = true;
+    plaque.geometry.dispose();
+    plaque.material.dispose();
+  };
+
+  const disposeBatch = (batch: Batch | null) => {
+    if (!batch) return;
+    viewer.renderer.removeObject(batch.group);
+    for (const { object, rig } of batch.entries) {
       object.dispose();
       rig.dispose();
     }
-    entries = [];
+    for (const plaque of batch.plaques.values()) disposePlaque(plaque);
+  };
+
+  const createPlaque = (
+    marker: SceneMarker,
+    screen: NonNullable<SceneMarker["screen"]>,
+    opacity: number,
+  ): Plaque | null => {
+    const rays = screen.corners.map(({ yaw, pitch }) =>
+      viewer.dataHelper.sphericalCoordsToVector3(
+        { yaw: deg(yaw), pitch: deg(pitch) },
+        new Vector3(),
+        1,
+      ),
+    );
+    const texture = screenTexture(screen.image);
+    const plaque = createScreenMesh(rays, texture);
+    if (!plaque) return null;
+    // Under the objects: a plaque lies on a wall, behind them.
+    plaque.renderOrder = -3;
+    const full = screen.opacity ?? 1;
+    plaque.material.userData.fullOpacity = full;
+    plaque.material.opacity = full * opacity;
+    const pick: Pickable = {
+      label: marker.label,
+      setHovered: () => {},
+      select: () => handlers.onScreen(marker),
+    };
+    plaque.userData[USER_DATA_KEY] = pick;
+    if (!texture) {
+      // Normally preloaded (see preloadScreens): shown once it arrives.
+      plaque.visible = false;
+      loadScreenTexture(screen.image)
+        .then((loaded) => {
+          if (plaque.userData.disposed) return;
+          plaque.material.map = loaded;
+          plaque.material.needsUpdate = true;
+          plaque.visible = true;
+          viewer.needsUpdate();
+        })
+        .catch(() => {});
+    }
+    return plaque;
+  };
+
+  /** Plaques of the markers visible in `state`: adds and removes. */
+  const syncPlaques = (batch: Batch, state: PanoState) => {
+    const wanted = visibleMarkers(batch.scene, state).filter((m) => m.screen);
+    const ids = new Set(wanted.map((m) => m.id));
+    for (const [id, plaque] of batch.plaques) {
+      if (ids.has(id)) continue;
+      batch.group.remove(plaque);
+      disposePlaque(plaque);
+      batch.plaques.delete(id);
+    }
+    for (const marker of wanted) {
+      if (!marker.screen || batch.plaques.has(marker.id)) continue;
+      const plaque = createPlaque(marker, marker.screen, batch.opacity);
+      if (!plaque) continue;
+      batch.group.add(plaque);
+      batch.plaques.set(marker.id, plaque);
+    }
+  };
+
+  const stopFade = () => {
+    cancelAnimationFrame(fadeFrame);
+    fadeFrame = 0;
+  };
+
+  const clear = () => {
+    generation++;
+    stopFade();
+    unhover();
+    disposeBatch(leaving);
+    disposeBatch(current);
+    leaving = null;
+    current = null;
+    viewer.needsUpdate();
+  };
+
+  /** Settles the cross-fade: the new objects in place, fully shown. */
+  const settle = (completed: boolean) => {
+    stopFade();
+    if (!completed && leaving) {
+      // Fade cancelled (another node was clicked): the old panorama stays.
+      disposeBatch(current);
+      current = leaving;
+    } else {
+      disposeBatch(leaving);
+    }
+    leaving = null;
+    if (current) {
+      current.group.rotation.set(0, 0, 0);
+      fade(current, 1);
+    }
     viewer.needsUpdate();
   };
 
   return {
-    /** Replaces the displayed objects by those of `scene`. */
-    show(scene: SceneConfig, state: GameStateSnapshot, panoramaUrl: string) {
-      clear();
-      const current = generation;
-      for (const config of scene.placedObjects ?? []) {
+    /**
+     * Creates the objects and plaques of `scene` (invisible until `fadeIn`
+     * or `settle`); those shown so far start leaving. `panoramaTexture`: the
+     * texture the viewer decoded, for an immediate environment map.
+     */
+    show(
+      scene: SceneConfig,
+      state: PanoState,
+      panoramaUrl: string,
+      panoramaTexture: unknown,
+    ) {
+      generation++;
+      stopFade();
+      unhover();
+      disposeBatch(leaving);
+      leaving = current;
+      current = null;
+      const configs = scene.placedObjects ?? [];
+
+      const current_ = generation;
+      const image =
+        configs.length > 0 &&
+        panoramaTexture &&
+        typeof panoramaTexture === "object"
+          ? (panoramaTexture as { image?: unknown }).image
+          : null;
+      const env = image ? envTextureFrom(panoramaUrl, image) : null;
+      const group = new Group();
+      const batch: Batch = {
+        scene,
+        group,
+        entries: [],
+        plaques: new Map(),
+        opacity: 0,
+      };
+      for (const config of configs) {
         const object = PANO_OBJECTS[config.model]();
         place(object.root, config, viewer);
         const rig = createRig(
@@ -302,23 +586,52 @@ export function createPlacedObjects(
           scene.lights ?? [],
           viewer,
         );
-        const entry: Entry = { config, object, rig };
+        const outline: Object3D[] = [];
         object.root.traverse((node) => {
-          node.userData[USER_DATA_KEY] = entry;
+          if (node instanceof Mesh && !node.userData.noOutline) {
+            outline.push(node);
+          }
+        });
+        const entry: Entry = { config, object, rig, outline };
+        const pick: Pickable = {
+          label: config.label,
+          outline,
+          setHovered: (on) => object.setHovered(on),
+          select: () => handlers.onObject(config),
+        };
+        object.root.traverse((node) => {
+          node.userData[USER_DATA_KEY] = pick;
         });
         object.update(state);
-        viewer.renderer.addObject(object.root);
-        viewer.renderer.addObject(rig.group);
-        entries.push(entry);
+        if (env) {
+          object.setEnvMap(env);
+          rig.fill.intensity = 0;
+        }
+        group.add(object.root, rig.group);
+        batch.entries.push(entry);
       }
-      if (entries.length === 0) return;
-      viewer.needsUpdate();
+      syncPlaques(batch, state);
+      // Drawn after the panoramas: the objects are "transparent" (to fade),
+      // and the photo fading in, a sphere centred on the camera, would
+      // otherwise be sorted in front of them and cover them. three.js takes
+      // the order of the nearest Group, so every group gets it.
+      group.traverse((node) => {
+        if (node instanceof Group) node.renderOrder = 1;
+      });
+      prepareFade(group);
+      fade(batch, 0);
+      // Added now: PSV renders the scene once before the fade starts, which
+      // compiles the shaders and the shadow maps out of sight.
+      viewer.renderer.addObject(group);
+      current = batch;
+      if (env || configs.length === 0) return;
       loadEnvTexture(panoramaUrl)
         .then((texture) => {
-          if (current !== generation) return;
-          for (const { object, rig } of entries) {
+          if (current_ !== generation) return;
+          for (const { object, rig } of batch.entries) {
             object.setEnvMap(texture);
             rig.fill.intensity = 0;
+            rig.fill.userData.fullIntensity = 0;
           }
           viewer.needsUpdate();
         })
@@ -326,14 +639,57 @@ export function createPlacedObjects(
           // Lights alone are enough: keep the object without reflections.
         });
     },
-    update(state: GameStateSnapshot) {
-      for (const { object } of entries) object.update(state);
+    /**
+     * The cross-fade starts: turn the new objects like PSV turns the new
+     * photo (`position`: where the camera goes once the fade is done), and
+     * fade them in while the old ones fade out.
+     */
+    fadeIn(
+      position: { yaw: number; pitch: number } | null,
+      durationMs: number,
+    ) {
+      stopFade();
+      if (current && position) {
+        const from = viewer.getPosition();
+        const up = new Vector3(0, 1, 0);
+        const { group } = current;
+        group.rotation.set(0, 0, 0);
+        group.rotateOnWorldAxis(up, position.yaw - from.yaw);
+        const forward = viewer.dataHelper.sphericalCoordsToVector3(
+          from,
+          new Vector3(),
+          1,
+        );
+        const horizontal = up.clone().cross(forward).normalize();
+        group.rotateOnWorldAxis(horizontal, position.pitch - from.pitch);
+      }
+      const start = performance.now();
+      const step = () => {
+        const t = Math.min(1, (performance.now() - start) / durationMs);
+        // inOutCubic, like PSV's fade.
+        const k = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+        fade(current, k);
+        fade(leaving, 1 - k);
+        viewer.needsUpdate();
+        fadeFrame = t < 1 ? requestAnimationFrame(step) : 0;
+      };
+      fadeFrame = requestAnimationFrame(step);
+    },
+    settle,
+    update(state: PanoState) {
+      if (current) {
+        for (const { object } of current.entries) object.update(state);
+        syncPlaques(current, state);
+      }
       viewer.needsUpdate();
     },
     /** Removes the objects (e.g. as soon as another panorama starts loading). */
     clear,
     dispose() {
       clear();
+      cancelAnimationFrame(outlineFrame);
+      outliner?.dispose();
+      outliner = null;
       viewer.removeEventListener("enter-object", onEnter);
       viewer.removeEventListener("hover-object", onHover);
       viewer.removeEventListener("leave-object", onLeave);

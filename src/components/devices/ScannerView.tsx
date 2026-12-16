@@ -112,7 +112,7 @@ export function ScannerView() {
         <p className="text-[17px]">
           {scanning
             ? "La copie glisse sous le capot, le scanner s'emballe…"
-            : "La note apparaît en rouge en haut de la copie. Aïe. Liamovitch n'a visiblement pas révisé… Pas brillant, le pauvre, mais au moins ça fait un chiffre."}
+            : "La note apparaît en rouge en haut de la copie. Aïe. Liamovitch n'a visiblement pas révisé… Pas brillant, le pauvre, mais au moins il est bon à Valo."}
         </p>
         {!scanning && <NotedLine digit={digit} />}
       </div>

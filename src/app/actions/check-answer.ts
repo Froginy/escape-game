@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { type VerifyResult, verifyAnswer } from "@/server/answers";
+import { grantProof } from "@/server/proof";
 
 export type CheckAnswerResult = VerifyResult;
 
@@ -18,5 +19,9 @@ const inputSchema = z.strictObject({
 export async function checkAnswer(input: unknown): Promise<CheckAnswerResult> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success) return { ok: false };
-  return verifyAnswer(parsed.data.puzzleId, parsed.data.answer);
+  const result = verifyAnswer(parsed.data.puzzleId, parsed.data.answer);
+  // The safe holds the badge of the exit: remember, server-side, it was opened.
+  if (result.ok && parsed.data.puzzleId === "coffre")
+    await grantProof("coffre");
+  return result;
 }

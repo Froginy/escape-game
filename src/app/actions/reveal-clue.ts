@@ -11,7 +11,12 @@ export type RevealClueResult = { ok: true; digit: string } | { ok: false };
  * request. The others are earned through another action (claimReward,
  * checkAnswer), which checks the player's work first.
  */
-const FOUND = ["batteries", "interro"] as const satisfies readonly ClueId[];
+const FOUND = [
+  "batteries",
+  "interro",
+  "trioux",
+  "affiche",
+] as const satisfies readonly ClueId[];
 
 const inputSchema = z.strictObject({ clueId: z.enum(FOUND) });
 

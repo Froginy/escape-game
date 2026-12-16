@@ -1,8 +1,8 @@
 import { primeAudio } from "@/game/audio";
 
 /*
- * Device sounds, synthesized (no file to download): the camera's shutter and
- * the scanner's carriage. The AudioContext is primed by the click that opened
+ * Device sounds, synthesized (no file to download): the camera's shutter,
+ * the scanner's carriage and the badge reader's beep. The AudioContext is primed by the click that opened
  * the device (actions.ts).
  */
 
@@ -89,4 +89,31 @@ export function playScan(seconds: number): () => void {
     env.gain.cancelScheduledValues(ctx.currentTime);
     env.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
   };
+}
+
+/** Badge reader: two short high beeps (accepted) or a low buzz (refused). */
+export function playBeep(accepted: boolean) {
+  const ctx = primeAudio();
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01;
+  const tones = accepted
+    ? [
+        { at: 0, freq: 1760, length: 0.09 },
+        { at: 0.13, freq: 2350, length: 0.14 },
+      ]
+    : [{ at: 0, freq: 220, length: 0.35 }];
+  for (const tone of tones) {
+    const osc = ctx.createOscillator();
+    osc.type = accepted ? "sine" : "square";
+    osc.frequency.value = tone.freq;
+    const env = ctx.createGain();
+    const start = t + tone.at;
+    env.gain.setValueAtTime(0.0001, start);
+    env.gain.exponentialRampToValueAtTime(accepted ? 0.25 : 0.12, start + 0.01);
+    env.gain.setValueAtTime(accepted ? 0.25 : 0.12, start + tone.length - 0.02);
+    env.gain.exponentialRampToValueAtTime(0.0001, start + tone.length);
+    osc.connect(env).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + tone.length + 0.02);
+  }
 }

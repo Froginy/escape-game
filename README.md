@@ -12,7 +12,8 @@ Prérequis : [bun](https://bun.sh) (le projet n'utilise ni npm ni yarn).
 
 ```bash
 bun install
-cp .env.example .env.local   # optionnel
+cp .env.example .env.local   # puis y mettre DATABASE_URL (Neon, voir ci-dessous)
+bun run db:migrate           # une fois : tables des comptes et des parties
 bun dev                      # http://localhost:3000
 ```
 
@@ -30,6 +31,23 @@ qui donne sur le couloir du 1er étage (toilettes, salle 102) ; ce couloir passe
 105 et mène à son fond, où arrive l'escalier du couloir de l'escalier.
 Le bout de couloir de l'autre côté des toilettes n'est pas photographié.
 Le graphe est dans `src/game/scenes.ts`.
+
+**L'énigme du coffre** : six indices donnent chacun un chiffre, noté dans le carnet de
+route (ramassé dans l'amphi). Le tableau de la 105, BlocBot (Mac de la 102), l'appareil du
+studio, la copie de la 003 passée au scanner de la salle de pause, l'affiche du BDE
+(couloir multimédia, visible aussi de loin depuis le hall) et le post de M. Trioux (salle 002F, projeté au tableau). Ramasser le carnet ouvre un petit
+tutoriel (liseré doré des objets cliquables, clic sur les chiffres, bouton Indice), qu'on
+rouvre depuis le carnet (« Comment ça marche ? »). Sur l'affiche et sur le post, il faut cliquer sur le chiffre dans
+le gros plan pour le noter. Le QR code de la porte du local électrique (accès
+secrétariat) mène au profil de F. Atmania, qui envoie vers l'emploi du temps de la vitrine
+des casiers : l'ordre des cours donne l'ordre des chiffres. Le jeu ne le dit pas en clair :
+la réflexion sous l'emploi du temps se précise à chaque indice trouvé, et une fois les six
+chiffres notés et le coffre vu, un court dialogue rappelle qu'il reste à trouver l'ordre. Le coffre est sur la table en
+bois du fond du bureau (scène `rdc-bureau-2`) ; ouvert, il contient le badge. La porte du
+bureau mène devant la salle de pause. Le badge
+ouvre la porte vitrée (badgeur à droite de la porte) : c'est la sortie, et la victoire
+(écran de fin, accessible seulement après être vraiment sorti). Les salles verrouillées
+ne sont pas encore faites.
 
 **Pas de personne sur les photos** : le repo est public et le jeu sera en ligne.
 Une photo où quelqu'un apparaît (même les mains du photographe) n'est pas utilisée.
@@ -54,9 +72,10 @@ Le mécanisme de variantes d'image (`variants` d'une scène) existe aussi, sans 
 | `bun run build` / `bun run start` | build et serveur de production |
 | `bun run lint` / `bun run format` | Biome (lint + format) |
 | `bun run typecheck` | TypeScript sans émission |
+| `bun run db:migrate` | crée ou met à jour les tables (comptes, parties chronométrées) |
 | `bun run optimize:panos` | `assets-src/panos/*.jpg` → `public/scenes/*.webp` |
 | `bun run optimize:models` | `assets-src/models/*.glb` → `public/models/*.glb` |
-| `bun run optimize:photos` | `assets-src/photos/*.jpg` → `public/photos/*.webp` (photos de détail des indices) |
+| `bun run optimize:photos` | `assets-src/photos/*.{jpg,png}` → `public/photos/*.webp` (photos de détail des indices, recadrages `CROPS`, version « au mur » `WALL` plus terne pour la plaquer dans un pano) |
 
 Mode édition (dev uniquement) : `http://localhost:3000/play?edit=1`. Un clic dans le
 panorama affiche `{ yaw, pitch }` en degrés, le copie, et propose des snippets de
