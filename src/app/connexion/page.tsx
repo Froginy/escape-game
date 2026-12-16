@@ -14,6 +14,16 @@ export default function SignInPage() {
         Avant d'entrer à l'IUT…
       </h1>
       <AuthForm />
+      <p className="max-w-md text-center text-[14px] text-cream/70">
+        Votre e-mail n'est jamais affiché : seul le nom d'équipe apparaît au
+        classement.{" "}
+        <Link
+          href="/mentions-legales"
+          className="underline underline-offset-2 hover:text-gold"
+        >
+          Vos données
+        </Link>
+      </p>
       <Link
         href="/"
         aria-label="Retour à l'accueil"

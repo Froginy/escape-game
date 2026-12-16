@@ -24,7 +24,8 @@ Hébergement Vercel Hobby : rester sous ~100 Go de bande passante par mois.
 
 ```
 src/app/page.tsx                 écran titre (logo LAOBIE, l'amphi qui tourne lentement en fond, CSS seul)
-src/app/fin/page.tsx             écran de fin, réservé aux joueurs sortis (preuve serveur) : temps, rang, classement
+src/app/fin/page.tsx             écran de fin, réservé aux joueurs sortis (preuve serveur) : temps, rang, classement, logo, crédits
+src/app/mentions-legales/        éditeur, hébergeur, droits, données personnelles (à tenir à jour si le jeu stocke autre chose)
 src/app/connexion/page.tsx       connexion / création de compte (AuthForm, appelle /api/auth)
 src/app/api/auth/[...all]/       route Better Auth (limite d'essais stockée en base)
 src/proxy.ts                     /play sans cookie de session → /connexion (vraie vérif dans les actions)
