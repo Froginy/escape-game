@@ -57,6 +57,12 @@ export default function Home() {
         className="animate-rise-in [animation-delay:200ms]"
       />
       <Leaderboard delayMs={300} />
+      <Link
+        href="/mentions-legales"
+        className="absolute bottom-4 text-[14px] text-cream/70 underline underline-offset-2 hover:text-gold"
+      >
+        Mentions légales
+      </Link>
     </main>
   );
 }

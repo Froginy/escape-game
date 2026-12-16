@@ -115,10 +115,48 @@ async function EndContent() {
         size={96}
         className="animate-rise-in [animation-delay:3400ms]"
       />
-      <p className="text-center font-display text-lg font-semibold text-cream/80 sm:text-[22px]">
-        Toutes les images de ce jeu sont nos propres créations · © 2026 Tous
-        droits réservés
+      <Credits />
+      <p className="max-w-3xl text-center font-display text-lg font-semibold text-cream/80 sm:text-[20px]">
+        © 2026 L'équipe LAOBIE · Photos et vidéo réalisées par l'équipe à l'IUT
+        de Lens · Les affiches et logos visibles appartiennent à leurs auteurs
       </p>
+      <Link
+        href="/mentions-legales"
+        className="text-[15px] text-cream/70 underline underline-offset-2 hover:text-gold"
+      >
+        Mentions légales
+      </Link>
     </>
+  );
+}
+
+/** Who made the game, under the logo. */
+const CREDITS: { role: string; names: string[] }[] = [
+  {
+    role: "Prise de vue",
+    names: ["Alexis Carpentier", "Marion Bacquet", "Mathéo Cadart"],
+  },
+  { role: "Développement", names: ["Laly Poteau", "Liam Blancquart"] },
+];
+
+function Credits() {
+  return (
+    <section
+      aria-label="Crédits"
+      className="animate-rise-in flex flex-wrap justify-center gap-x-14 gap-y-5 text-center [animation-delay:3500ms]"
+    >
+      {CREDITS.map(({ role, names }) => (
+        <div key={role} className="flex flex-col gap-1.5">
+          <h2 className="font-display text-[13px] font-bold tracking-[0.18em] text-gold uppercase">
+            {role}
+          </h2>
+          <ul className="flex flex-col gap-0.5 text-[17px] text-cream">
+            {names.map((name) => (
+              <li key={name}>{name}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }
