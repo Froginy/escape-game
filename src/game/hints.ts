@@ -68,7 +68,7 @@ const GOALS = {
   ],
   "emploi-du-temps": [
     "Les chiffres ne suffisent pas : il faut leur ordre. Près du secrétariat, une porte porte un QR code.",
-    "Le QR code du local électrique mène au profil de F. Atmania, qui parle d'un emploi du temps : celui de la vitrine des casiers.",
+    "Le QR code du local électrique mène au profil de F. Armenia, qui parle d'un emploi du temps : celui de la vitrine des casiers.",
   ],
   ordre: [
     "Chaque indice correspond à un cours de l'emploi du temps des casiers : la matière, la salle.",

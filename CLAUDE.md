@@ -90,7 +90,7 @@ multimédia : la photo `post-trioux` projetée sur le panneau droit du tableau b
 porte ouverte cache ce panneau). Pour l'affiche et le post, le chiffre n'est noté qu'au clic **sur le
 chiffre** dans le gros plan (`spot` de `clues.ts`, fractions de la photo ; `ClueView`).
 L'ordre des chiffres : QR code (porte du local électrique, `rdc-acces-secretariat`) →
-téléphone (`PhoneView`, profil de F. Atmania redessiné en HTML) → emploi du temps de la vitrine des casiers
+téléphone (`PhoneView`, profil de F. Armenia redessiné en HTML) → emploi du temps de la vitrine des casiers
 (`TimetableView`, ordre servi par `timetable()` depuis `CODE_ORDER`, puis recopié dans
 le carnet). Le jeu ne dit jamais en clair que l'emploi du temps donne l'ordre : la
 réflexion sous la feuille se précise avec le nombre d'indices trouvés, et quand les six

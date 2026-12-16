@@ -441,6 +441,7 @@ export function createPlacedObjects(
   /** The previous panorama's objects, fading out. */
   let leaving: Batch | null = null;
   let fadeFrame = 0;
+  let fadeTimeout = 0;
 
   const fade = (batch: Batch | null, value: number) => {
     if (!batch) return;
@@ -527,6 +528,8 @@ export function createPlacedObjects(
   };
 
   const stopFade = () => {
+    clearTimeout(fadeTimeout);
+    fadeTimeout = 0;
     cancelAnimationFrame(fadeFrame);
     fadeFrame = 0;
   };
@@ -694,9 +697,15 @@ export function createPlacedObjects(
         const horizontal = up.clone().cross(forward).normalize();
         group.rotateOnWorldAxis(horizontal, position.pitch - from.pitch);
       }
-      const start = performance.now();
-      const step = () => {
-        const t = Math.min(1, (performance.now() - start) / durationMs);
+      // Started exactly like PSV's own fade (Animation): after a timeout,
+      // timed from the first frame. PSV first uploads the new photo to the
+      // GPU (a long, blocking "warm-up" render) right after this event:
+      // timed from now, the objects and posters would be half shown before
+      // the photo even starts to appear.
+      let start = -1;
+      const step = (now: number) => {
+        if (start < 0) start = now;
+        const t = Math.min(1, (now - start) / durationMs);
         // inOutCubic, like PSV's fade.
         const k = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
         fade(current, k);
@@ -704,7 +713,10 @@ export function createPlacedObjects(
         viewer.needsUpdate();
         fadeFrame = t < 1 ? requestAnimationFrame(step) : 0;
       };
-      fadeFrame = requestAnimationFrame(step);
+      fadeTimeout = window.setTimeout(() => {
+        fadeTimeout = 0;
+        fadeFrame = requestAnimationFrame(step);
+      }, 0);
     },
     settle,
     update(state: PanoState) {

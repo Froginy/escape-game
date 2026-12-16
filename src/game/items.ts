@@ -41,10 +41,10 @@ export const ITEMS: Record<ItemId, ItemConfig> = {
       "Les clés du bureau de Fatima, au fond du gobelet ! Elles sentent un peu la noisette.",
   },
   badge: {
-    name: "Badge de F. Atmania",
+    name: "Badge de F. Armenia",
     icon: "/ui/badge.svg",
     photo: "badge",
     found:
-      "Le badge de F. Atmania ! Avec ça, la porte côté Crous devrait enfin s'ouvrir.",
+      "Le badge de F. Armenia ! Avec ça, la porte côté Crous devrait enfin s'ouvrir.",
   },
 };
