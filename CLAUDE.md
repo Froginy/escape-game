@@ -66,7 +66,7 @@ src/game/assets.ts               URLs d'assets (manifeste, CDN, choix mobile/des
 src/game/assets-manifest.json    GÉNÉRÉ par les scripts : id logique → fichier hashé
 src/server/answers.ts            réponses + flags débloqués ('server-only', réponses dans PUZZLE_ANSWERS)
 src/server/clues.ts              chiffres des indices (CLUE_DIGITS), env-json.ts = lecture JSON d'env validée
-scripts/                         optimize-panos, optimize-models, optimize-photos (photos de détail, recadrages, logo), optimize-videos (ffmpeg : 1080p, 720p mobile, poster), make-icons (`bun run icons` : favicon, icon, apple-icon depuis le logo)
+scripts/                         optimize-panos, optimize-models, optimize-photos (photos de détail, recadrages, logo), optimize-videos (ffmpeg : 1080p, 720p mobile, poster), make-icons (`bun run icons` : favicon, icon, apple-icon, et l'image d'aperçu des liens partagés opengraph/twitter-image : amphi + logo)
 assets-src/                      sources brutes, ignorées par git (sauf README)
 photo/                           photos 360 originales déposées à la main, ignorées par git
 ```
