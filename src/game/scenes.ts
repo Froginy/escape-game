@@ -4,6 +4,7 @@ import {
   CLUE_IDS,
   type Condition,
   DEVICE_IDS,
+  DOCUMENT_IDS,
   FLAGS,
   ITEM_IDS,
   MINIGAME_IDS,
@@ -47,6 +48,16 @@ const RAW_SCENES: SceneConfig[] = [
       },
     ],
     markers: [
+      {
+        // Hot drinks machine, right of the leaflet rack: its panel works.
+        // On its lit picture: the navigation arrows cover the panel.
+        id: "machine-cafe",
+        yaw: -28.6,
+        pitch: -1,
+        label: "La machine à café",
+        icon: "inspect",
+        action: { type: "device", deviceId: "machine-cafe" },
+      },
       {
         // The BDE poster of the multimedia corridor, almost edge-on at the
         // end of the corridor: only the plaque.
@@ -255,7 +266,16 @@ const RAW_SCENES: SceneConfig[] = [
     links: [
       { to: "rdc-portes-coupe-feu", yaw: 86, pitch: -15 },
       { to: "rdc-couloir-entree", yaw: -94, pitch: -15 },
-      { to: "rdc-studio-entree", yaw: -33, pitch: -15 },
+      {
+        to: "rdc-studio-entree",
+        yaw: -33,
+        pitch: -15,
+        locked: {
+          until: { hasItem: "badge-studio" },
+          message:
+            "La porte du studio est verrouillée. Il faudrait un badge d'accès pour l'ouvrir.",
+        },
+      },
     ],
     markers: [],
   },
@@ -383,7 +403,16 @@ const RAW_SCENES: SceneConfig[] = [
     links: [
       { to: "rdc-couloir-secretariat", yaw: -149, pitch: -15 },
       { to: "rdc-porte-salle-pause", yaw: -14, pitch: -15 },
-      { to: "rdc-bureau", yaw: 8, pitch: -15 },
+      {
+        to: "rdc-bureau",
+        yaw: 8,
+        pitch: -15,
+        locked: {
+          until: { hasItem: "cles-bureau" },
+          message:
+            "Le bureau de Fatima est fermé à clé. Elle doit bien avoir ses clés quelque part…",
+        },
+      },
     ],
     markers: [
       {
@@ -457,7 +486,16 @@ const RAW_SCENES: SceneConfig[] = [
       { to: "rdc-casiers", yaw: -160, pitch: -15 },
       { to: "rdc-salle-pause", yaw: 0, pitch: -20 },
       // Door of the office (closed on this photo).
-      { to: "rdc-bureau", yaw: 112, pitch: -15 },
+      {
+        to: "rdc-bureau",
+        yaw: 112,
+        pitch: -15,
+        locked: {
+          until: { hasItem: "cles-bureau" },
+          message:
+            "Le bureau de Fatima est fermé à clé. Elle doit bien avoir ses clés quelque part…",
+        },
+      },
     ],
     markers: [],
   },
@@ -534,7 +572,27 @@ const RAW_SCENES: SceneConfig[] = [
     name: "Salle de pause",
     panorama: "rdc-salle-pause",
     links: [{ to: "rdc-porte-salle-pause", yaw: 152, pitch: -15 }],
-    markers: [],
+    markers: [
+      {
+        // The drinks survey of the staff, laid over the real sheet on the
+        // table, next to the scanner (far edge = top of the page).
+        id: "sondage-cafe",
+        yaw: 4.5,
+        pitch: -41.5,
+        label: "Une feuille sur la table",
+        icon: "inspect",
+        screen: {
+          image: photoUrl("sondage-cafe"),
+          corners: [
+            { yaw: -3.31, pitch: -37.25 },
+            { yaw: 8.21, pitch: -36.64 },
+            { yaw: 12.76, pitch: -45.68 },
+            { yaw: -2.78, pitch: -46.82 },
+          ],
+        },
+        action: { type: "document", documentId: "sondage-cafe" },
+      },
+    ],
     placedObjects: [
       {
         model: "scanner",
@@ -644,6 +702,25 @@ const RAW_SCENES: SceneConfig[] = [
     panorama: "e1-toilettes-cabine",
     links: [{ to: "e1-toilettes", yaw: -80, pitch: -15 }],
     markers: [],
+    placedObjects: [
+      {
+        model: "badge-studio",
+        label: "Un badge oublié",
+        action: { type: "pickup", itemId: "badge-studio" },
+        // Back rim of the corner sink, right of the tap. Sink top ~0.65 m
+        // under the lens: 0.35 m from the corner to the front edge, seen at
+        // −36.7° and −51.1°.
+        yaw: -2,
+        pitch: -39.4,
+        cameraHeight: 0.65,
+        rotation: 55,
+        surfaceRadius: 0.25,
+      },
+    ],
+    lights: [
+      // Round ceiling lamp, toward the toilet bowl.
+      { yaw: 66, pitch: 68, height: 1.1, intensity: 1, size: 0.4 },
+    ],
   },
   {
     id: "e1-fond-couloir",
@@ -734,6 +811,10 @@ const actionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("message"), text: z.string().min(1) }),
   z.strictObject({ type: z.literal("clue"), clueId: z.enum(CLUE_IDS) }),
   z.strictObject({ type: z.literal("device"), deviceId: z.enum(DEVICE_IDS) }),
+  z.strictObject({
+    type: z.literal("document"),
+    documentId: z.enum(DOCUMENT_IDS),
+  }),
   z.strictObject({ type: z.literal("exit") }),
 ]);
 
@@ -762,6 +843,9 @@ const sceneSchema = z.strictObject({
       to: z.string(),
       ...angle,
       arrival: z.strictObject(angle).optional(),
+      locked: z
+        .strictObject({ until: conditionSchema, message: z.string().min(1) })
+        .optional(),
     }),
   ),
   placedObjects: z

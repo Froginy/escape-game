@@ -1,4 +1,4 @@
-# Escape Game 360 + 3D
+# LAOBIE — escape game 360 + 3D
 
 Escape game jouable dans le navigateur : on explore des pièces photographiées en
 360° (Insta360 X3), on se déplace d'un point de vue à l'autre, et certains objets
@@ -36,7 +36,8 @@ Le graphe est dans `src/game/scenes.ts`.
 route (ramassé dans l'amphi). Le tableau de la 105, BlocBot (Mac de la 102), l'appareil du
 studio, la copie de la 003 passée au scanner de la salle de pause, l'affiche du BDE
 (couloir multimédia, visible aussi de loin depuis le hall) et le post de M. Trioux (salle 002F, projeté au tableau). Ramasser le carnet ouvre un petit
-tutoriel (liseré doré des objets cliquables, clic sur les chiffres, bouton Indice), qu'on
+tutoriel (liseré doré des objets cliquables, clic sur les chiffres, inventaire cliquable,
+bouton Indice : trois indices par partie, comptés par le serveur), qu'on
 rouvre depuis le carnet (« Comment ça marche ? »). Sur l'affiche et sur le post, il faut cliquer sur le chiffre dans
 le gros plan pour le noter. Le QR code de la porte du local électrique (accès
 secrétariat) mène au profil de F. Atmania, qui envoie vers l'emploi du temps de la vitrine
@@ -46,8 +47,15 @@ chiffres notés et le coffre vu, un court dialogue rappelle qu'il reste à trouv
 bois du fond du bureau (scène `rdc-bureau-2`) ; ouvert, il contient le badge. La porte du
 bureau mène devant la salle de pause. Le badge
 ouvre la porte vitrée (badgeur à droite de la porte) : c'est la sortie, et la victoire
-(écran de fin, accessible seulement après être vraiment sorti). Les salles verrouillées
-ne sont pas encore faites.
+(écran de fin, accessible seulement après être vraiment sorti).
+
+Deux lieux sont verrouillés (un cadenas remplace la flèche, une phrase dit pourquoi) :
+le **studio** s'ouvre avec le badge oublié sur le petit lavabo de la cabine des
+toilettes du 1er étage, le **bureau de Fatima** avec ses clés. Pour les clés : en salle
+de pause, à côté du scanner, une feuille de sondage donne la boisson préférée de chacun ;
+la machine à café du hall marche (18 boissons, sucre), et la boisson de Fatima fait
+tomber ses clés au fond du gobelet au lieu du café. Le badge et les clés décollent de
+la scène, viennent vers le joueur puis plongent dans l'inventaire (6 cases).
 
 **Pas de personne sur les photos** : le repo est public et le jeu sera en ligne.
 Une photo où quelqu'un apparaît (même les mains du photographe) n'est pas utilisée.

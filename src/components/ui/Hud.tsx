@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MAX_HINTS } from "@/game/hints";
 import { getScene } from "@/game/scenes";
 import { useGameStore } from "@/game/store";
 import { formatDuration } from "@/game/time";
@@ -31,10 +32,9 @@ function ElapsedTimer() {
 export function Hud() {
   const sceneId = useGameStore((s) => s.sceneId);
   const message = useGameStore((s) => s.message);
-  const showMessage = useGameStore((s) => s.showMessage);
   const dismissMessage = useGameStore((s) => s.dismissMessage);
-  const hasNotebook = useGameStore((s) => s.inventory.includes("carnet"));
-  const openNotebook = useGameStore((s) => s.openNotebook);
+  const openHint = useGameStore((s) => s.openHint);
+  const hintsLeft = useGameStore((s) => MAX_HINTS - s.hints.length);
 
   useEffect(() => {
     if (!message) return;
@@ -50,17 +50,11 @@ export function Hud() {
       <div className="pointer-events-none fixed inset-x-0 top-4 z-10 flex justify-center sm:top-10">
         <ElapsedTimer />
       </div>
-      {/* Opens the notebook, where clues get written down. */}
+      {/* Hints: MAX_HINTS per run (HintPanel). */}
       <button
         type="button"
-        onClick={() =>
-          hasNotebook
-            ? openNotebook()
-            : showMessage(
-                "Rien pour noter les indices… Un carnet traîne peut-être sur un bureau.",
-              )
-        }
-        aria-label="Indice"
+        onClick={openHint}
+        aria-label={`Indice (${hintsLeft} restant${hintsLeft > 1 ? "s" : ""})`}
         className="fixed right-4 top-4 z-10 flex cursor-pointer items-center gap-3.5 rounded-[20px] bg-gold p-3.5 font-display font-bold text-night hover:bg-cream sm:right-12 sm:top-10 sm:px-6"
       >
         <span className="flex size-9 items-center justify-center rounded-full border-2 border-night text-xl">
@@ -68,6 +62,15 @@ export function Hud() {
         </span>
         <span className="hidden text-[22px] tracking-[0.1em] sm:inline">
           INDICE
+        </span>
+        {/* Hints left */}
+        <span
+          aria-hidden="true"
+          className={`absolute -right-2 -bottom-2 flex size-7 items-center justify-center rounded-full border-2 border-gold font-sans text-[14px] ${
+            hintsLeft > 0 ? "bg-night text-gold" : "bg-night/80 text-sage"
+          }`}
+        >
+          {hintsLeft}
         </span>
       </button>
       <Inventory />

@@ -4,11 +4,14 @@ import Image from "next/image";
 import { ITEMS } from "@/game/items";
 import { useGameStore } from "@/game/store";
 
-const SLOTS = 5;
+/** Notebook, test paper, studio badge, office keys, exit badge: all fit. */
+const SLOTS = 6;
 
 export function Inventory() {
   const inventory = useGameStore((s) => s.inventory);
   const openItem = useGameStore((s) => s.openItem);
+  const openNotebook = useGameStore((s) => s.openNotebook);
+  const showMessage = useGameStore((s) => s.showMessage);
   const slots = Array.from({ length: Math.max(SLOTS, inventory.length) });
 
   return (
@@ -22,7 +25,7 @@ export function Inventory() {
       >
         INVENTAIRE
       </p>
-      <ul className="flex gap-2">
+      <ul className="flex gap-2" data-inventory-slots>
         {slots.map((_, index) => {
           const itemId = inventory[index];
           const item = itemId ? ITEMS[itemId] : null;
@@ -35,24 +38,27 @@ export function Inventory() {
                 item ? "border-2 border-gold" : "border border-gold/35"
               }`}
             >
-              {item?.photo ? (
+              {item && (
+                // The notebook opens, an item with a photo shows it, any
+                // other says what it is.
                 <button
                   type="button"
-                  onClick={() => openItem(itemId)}
-                  aria-label={`Regarder : ${item.name}`}
+                  onClick={() =>
+                    itemId === "carnet"
+                      ? openNotebook()
+                      : item.photo
+                        ? openItem(itemId)
+                        : showMessage(item.found ?? item.name)
+                  }
+                  aria-label={
+                    itemId === "carnet"
+                      ? `Ouvrir : ${item.name}`
+                      : `Regarder : ${item.name}`
+                  }
                   className="flex size-full cursor-pointer items-center justify-center rounded-lg hover:bg-gold/15"
                 >
                   <Image src={item.icon} alt="" width={30} height={30} />
                 </button>
-              ) : (
-                item && (
-                  <Image
-                    src={item.icon}
-                    alt={item.name}
-                    width={30}
-                    height={30}
-                  />
-                )
               )}
             </li>
           );

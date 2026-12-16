@@ -54,6 +54,18 @@
   }
 }
 
+/* Title screen: the amphitheatre turning slowly (two copies, one width). */
+@keyframes pano-turn {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes title-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Notebook guide illustrations (NotebookGuide). */
 @keyframes guide-outline {
   0%,
@@ -208,6 +220,16 @@ body {
 
 .tour-arrow:hover {
   background: var(--color-moss);
+}
+
+/* Locked door: a padlock instead of the arrow, kept upright. */
+.tour-arrow--locked {
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.tour-arrow--locked img {
+  padding: 9%;
+  background: var(--color-sage);
 }
 
 .psv-container .psv-navbar {

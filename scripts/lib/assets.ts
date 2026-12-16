@@ -28,7 +28,11 @@ export type AssetManifest = {
   models: Record<string, string>;
   /** Close-up photos (clues): id → path under /public */
   photos: Record<string, string>;
+  /** Videos (cinematics): two qualities and a still shown while loading */
+  videos: Record<string, VideoEntry>;
 };
+
+export type VideoEntry = { desktop: string; mobile: string; poster: string };
 
 /** Ids are used as file names and config keys: keep them boring. */
 export const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -45,9 +49,10 @@ export async function readManifest(): Promise<AssetManifest> {
       panos: parsed.panos ?? {},
       models: parsed.models ?? {},
       photos: parsed.photos ?? {},
+      videos: parsed.videos ?? {},
     };
   } catch {
-    return { panos: {}, models: {}, photos: {} };
+    return { panos: {}, models: {}, photos: {}, videos: {} };
   }
 }
 
@@ -61,6 +66,9 @@ export async function writeManifest(manifest: AssetManifest): Promise<void> {
     ),
     photos: Object.fromEntries(
       Object.entries(manifest.photos).sort(([a], [b]) => a.localeCompare(b)),
+    ),
+    videos: Object.fromEntries(
+      Object.entries(manifest.videos).sort(([a], [b]) => a.localeCompare(b)),
     ),
   };
   await mkdir(path.dirname(MANIFEST_PATH), { recursive: true });

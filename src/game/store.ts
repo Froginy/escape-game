@@ -1,9 +1,11 @@
 import { create } from "zustand";
 import { evaluate } from "./conditions";
+import type { HintId } from "./hints";
 import { getScene, START_SCENE_ID } from "./scenes";
 import type {
   ClueId,
   DeviceId,
+  DocumentId,
   Flag,
   ItemId,
   MinigameId,
@@ -32,6 +34,19 @@ type GameState = {
   notebookOpen: boolean;
   /** How the notebook works (NotebookGuide), shown when it is picked up */
   guideOpen: boolean;
+  /** Hints given in this run (counted by the server), oldest first */
+  hints: HintId[];
+  hintOpen: boolean;
+  /** Paper read in close-up (DocumentView) */
+  document: DocumentId | null;
+  /** Papers read at least once (for the hints) */
+  documentsRead: DocumentId[];
+  /**
+   * Item flying from where it lay to the inventory (ItemFlight): its pose
+   * in the camera's frame (column-major 4×4) and the view's vertical fov.
+   * The pickup runs once it lands.
+   */
+  flight: ItemFlight | null;
   /** Order of the key lessons of the timetable, once read (from the server) */
   timetable: ClueId[] | null;
   /** Start of the run on this device's clock (from the server's elapsed time) */
@@ -65,8 +80,23 @@ type GameState = {
   closeNotebook: () => void;
   openGuide: () => void;
   closeGuide: () => void;
+  setHints: (hints: HintId[]) => void;
+  openHint: () => void;
+  closeHint: () => void;
+  openDocument: (document: DocumentId) => void;
+  closeDocument: () => void;
+  startFlight: (flight: ItemFlight) => void;
+  endFlight: () => void;
   startClock: (elapsedMs: number) => void;
   stopClock: (durationMs: number) => void;
+};
+
+export type ItemFlight = {
+  itemId: ItemId;
+  matrix: number[];
+  vFov: number;
+  /** Panorama of the room, lights the item like the room does */
+  envUrl?: string;
 };
 
 export const useGameStore = create<GameState>()((set) => ({
@@ -130,6 +160,24 @@ export const useGameStore = create<GameState>()((set) => ({
   guideOpen: false,
   openGuide: () => set({ guideOpen: true }),
   closeGuide: () => set({ guideOpen: false }),
+  hints: [],
+  hintOpen: false,
+  setHints: (hints) => set({ hints }),
+  openHint: () => set({ hintOpen: true }),
+  closeHint: () => set({ hintOpen: false }),
+  document: null,
+  documentsRead: [],
+  openDocument: (document) =>
+    set((s) => ({
+      document,
+      documentsRead: s.documentsRead.includes(document)
+        ? s.documentsRead
+        : [...s.documentsRead, document],
+    })),
+  closeDocument: () => set({ document: null }),
+  flight: null,
+  startFlight: (flight) => set({ flight }),
+  endFlight: () => set({ flight: null }),
   runStartedAt: null,
   runDurationMs: null,
   startClock: (elapsedMs) =>
