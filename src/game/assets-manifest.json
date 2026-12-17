@@ -108,10 +108,6 @@
       "desktop": "/scenes/rdc-porte-vitree.f1959b73.webp",
       "mobile": "/scenes/rdc-porte-vitree-mobile.02cac3b6.webp"
     },
-    "rdc-portes-coupe-feu": {
-      "desktop": "/scenes/rdc-portes-coupe-feu.ad7d5843.webp",
-      "mobile": "/scenes/rdc-portes-coupe-feu-mobile.94b59816.webp"
-    },
     "rdc-salle-003": {
       "desktop": "/scenes/rdc-salle-003.2b02d52c.webp",
       "mobile": "/scenes/rdc-salle-003-mobile.18ce4473.webp"
@@ -151,9 +147,9 @@
   },
   "videos": {
     "intro": {
-      "desktop": "/videos/intro.1f67e5c4.mp4",
-      "mobile": "/videos/intro-mobile.2c22d156.mp4",
-      "poster": "/videos/intro-poster.9c3bc090.webp"
+      "desktop": "/videos/intro.d7b9d15a.mp4",
+      "mobile": "/videos/intro-mobile.810b6123.mp4",
+      "poster": "/videos/intro-poster.f0465906.webp"
     }
   }
 }

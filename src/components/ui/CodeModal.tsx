@@ -23,7 +23,7 @@ const OPENING_MS = 1300;
 
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const KEY_CLASS =
-  "h-[72px] cursor-pointer rounded-full border-[1.5px] border-gold font-display text-3xl font-semibold hover:bg-moss disabled:cursor-default disabled:opacity-40";
+  "h-[72px] cursor-pointer rounded-full border-[1.5px] border-gold font-display text-3xl font-semibold hover:bg-moss disabled:cursor-(--cursor-arrow) disabled:opacity-40";
 
 export function CodeModal() {
   const puzzleId = useGameStore((s) => s.puzzle);

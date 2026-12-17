@@ -117,6 +117,81 @@ body {
   font-family: var(--font-sans), serif;
 }
 
+/*
+ * Custom cursors (public/ui/cursors, 32 px + @2x for Retina). Hotspots: arrow tip,
+ * fingertip, center of the cross. A new cursor rule uses var(--cursor-*); the
+ * rules below map the usual keywords to them: Tailwind cursor-pointer /
+ * cursor-default, links, PSV (markers, arrows, and the "move" / "pointer" it sets
+ * inline on its container), and inline styles set by code (body.style.cursor).
+ */
+:root {
+  --cursor-arrow: url("/ui/cursors/arrow.png") 4 3, default;
+  --cursor-pointer: url("/ui/cursors/pointer.png") 13 2, pointer;
+  --cursor-move: url("/ui/cursors/move.png") 16 16, move;
+}
+@supports (
+    cursor:
+      image-set(url("/ui/cursors/arrow.png") 1x) 4 3,
+      default
+  ) {
+  :root {
+    --cursor-arrow:
+      image-set(
+        url("/ui/cursors/arrow.png") 1x,
+        url("/ui/cursors/arrow@2x.png") 2x
+      )
+      4 3,
+      default;
+    --cursor-pointer:
+      image-set(
+        url("/ui/cursors/pointer.png") 1x,
+        url("/ui/cursors/pointer@2x.png") 2x
+      )
+      13 2,
+      pointer;
+    --cursor-move:
+      image-set(
+        url("/ui/cursors/move.png") 1x,
+        url("/ui/cursors/move@2x.png") 2x
+      )
+      16 16,
+      move;
+  }
+}
+
+html {
+  cursor: var(--cursor-arrow);
+}
+a[href],
+.psv-container .psv-virtual-tour-link,
+.psv-container :is(.psv-marker--has-tooltip, .psv-marker--has-content) {
+  cursor: var(--cursor-pointer);
+}
+input:not([type="button"], [type="submit"], [type="checkbox"], [type="radio"]),
+textarea {
+  cursor: text;
+}
+[style*="cursor: pointer"] {
+  /* biome-ignore lint/complexity/noImportantStyles: beats the inline style */
+  cursor: var(--cursor-pointer) !important;
+}
+[style*="cursor: move"] {
+  /* biome-ignore lint/complexity/noImportantStyles: beats the inline style */
+  cursor: var(--cursor-move) !important;
+}
+[style*="cursor: default"] {
+  /* biome-ignore lint/complexity/noImportantStyles: beats the inline style */
+  cursor: var(--cursor-arrow) !important;
+}
+@layer utilities {
+  .cursor-pointer {
+    cursor: var(--cursor-pointer);
+  }
+  .cursor-default {
+    cursor: var(--cursor-arrow);
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-cream);
   outline-offset: 3px;
@@ -158,7 +233,7 @@ body {
 }
 
 .psv-marker.hotspot {
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 
 /*

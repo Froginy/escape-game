@@ -211,6 +211,11 @@ l'arrête si la preuve `coffre` date de cette partie. Classement : meilleur temp
   dépend de `three` en `^0.185.x` (donc `< 0.186`). Le `three` racine doit rester dans
   cette plage (`~0.185.1`), sinon bun installe une 2ᵉ copie pour PSV (+650 Ko dans le
   bundle, warning « Multiple instances of Three.js »). Ne monter three qu'avec PSV.
+- **Curseurs du jeu** : `public/ui/cursors/` (flèche, main, déplacement ; 32 px + `@2x`),
+  variables `--cursor-arrow`, `--cursor-pointer`, `--cursor-move` dans `globals.css`.
+  `cursor-pointer` / `cursor-default` de Tailwind, les liens, PSV et les
+  `style.cursor = "pointer"` posés par le code y sont ramenés ; une nouvelle règle CSS
+  écrit `cursor: var(--cursor-pointer)` (ou `cursor-(--cursor-pointer)` en Tailwind).
 - Les `<group>` R3F cliquables déclenchent une règle a11y de Biome (faux positif) :
   elle est désactivée pour `src/components/inspect/**` dans `biome.json`.
 - PSV et l'inspection 3D sont chargés via `next/dynamic` avec `ssr: false` depuis

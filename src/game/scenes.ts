@@ -86,7 +86,7 @@ const RAW_SCENES: SceneConfig[] = [
     links: [
       { to: "rdc-hall", yaw: 0, pitch: -15 },
       { to: "rdc-salle-003", yaw: 88, pitch: -15 },
-      { to: "rdc-portes-coupe-feu", yaw: -167, pitch: -15 },
+      { to: "rdc-couloir-studio", yaw: -167, pitch: -15 },
     ],
     markers: [],
   },
@@ -250,21 +250,11 @@ const RAW_SCENES: SceneConfig[] = [
 
   /* ---------- Ground floor: studio corridor, to the glass door ---------- */
   {
-    id: "rdc-portes-coupe-feu",
-    name: "Portes coupe-feu",
-    panorama: "rdc-portes-coupe-feu",
-    links: [
-      { to: "rdc-hall-salle-003", yaw: 178, pitch: -15 },
-      { to: "rdc-couloir-studio", yaw: 4, pitch: -15 },
-    ],
-    markers: [],
-  },
-  {
     id: "rdc-couloir-studio",
     name: "Couloir du studio",
     panorama: "rdc-couloir-studio",
     links: [
-      { to: "rdc-portes-coupe-feu", yaw: 86, pitch: -15 },
+      { to: "rdc-hall-salle-003", yaw: 86, pitch: -15 },
       { to: "rdc-couloir-entree", yaw: -94, pitch: -15 },
       {
         to: "rdc-studio-entree",
